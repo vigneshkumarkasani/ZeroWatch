@@ -177,7 +177,7 @@ function alertCenter(follow='') {
    <label class="detailLabel rulesLabel">Products and keywords
      <textarea id="rules" rows="4" maxlength="1800" placeholder="Chrome&#10;Microsoft Office&#10;Cisco"></textarea></label>
    <label class="tick"><input type="checkbox" id="watchAlerts" ${rules.watch?'checked':''}> Include my watchlist</label>
-   <label class="tick"><input type="checkbox" id="desktopAlerts" ${rules.desktop?'checked':''} ${!onlineMode||!window.Notification?'disabled':''}> Desktop notifications ${onlineMode?'':'(local server only)'}</label>
+   <label class="tick"><input type="checkbox" id="desktopAlerts" ${rules.desktop?'checked':''} ${!onlineMode||!window.Notification?'disabled':''}> Desktop notifications ${onlineMode?'':'(web version only)'}</label>
    <div class="rulePreview" id="rulePreview" role="status"></div>
    <div class="detailBar"><button class="button primary" id="saveRules">Save alerts</button><span class="smallNote" id="savedRules" role="status"></span></div>
    <p class="smallNote">Saving starts with future changes. Alerts run when this dashboard loads or refreshes. Your last 100 alerts stay in this browser.</p>

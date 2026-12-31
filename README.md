@@ -2,7 +2,9 @@
 
 ZeroWatch combines public zero-day reports, CISA remediation information, NVD publication and severity data, daily FIRST EPSS, and a searchable directory of security notices. Bookmark CVEs, watch a product and keep review decisions in your browser.
 
-**[Download the latest private snapshot from Actions](https://github.com/vigneshkumarkasani/ZeroWatch/actions/workflows/refresh.yml)** by opening a completed run and choosing the ZeroWatch artifact. Extract the archive and open `ZeroWatch.html`. A local build is independent of GitHub.
+**[Open ZeroWatch on GitHub Pages](https://vigneshkumarkasani.github.io/ZeroWatch/)** · [View refresh runs](https://github.com/vigneshkumarkasani/ZeroWatch/actions/workflows/refresh.yml)
+
+The public site opens with the most recently deployed snapshot and checks for a new one every 30 minutes while open. The refresh button checks the published snapshot immediately. For a portable copy, open a completed workflow run, download the ZeroWatch artifact, extract it and open `ZeroWatch.html`.
 
 ## Open the tracker
 
@@ -10,7 +12,7 @@ ZeroWatch combines public zero-day reports, CISA remediation information, NVD pu
 
 **For offline use** open the generated `ZeroWatch.html` directly. To build it after cloning, run `python tracker.py --build`. To download fresh data, run `python tracker.py --sync` and reload the page.
 
-Choose one way of opening the app for day-to-day use. Watchlists, review status and theme live in browser storage. They are separate for the file and server versions, and for different browsers or ports. Clearing site data can erase them. CSV export includes the review status and watchlist flag for matching CVEs.
+Watchlists, alerts, review status and theme live in browser storage. GitHub Pages, local files and the local server have separate storage. Clearing site data can erase your preferences. CSV export includes the review status and watchlist flag for matching CVEs.
 
 ## Review a list
 
@@ -23,7 +25,7 @@ Choose one way of opening the app for day-to-day use. Watchlists, review status 
 
 - **Advisories** searches the recent notices from the [publisher registry](publishers.json). The initial set has 80 feeds and indexes, including 34 GitHub-hosted project security feeds. Several publishers have more than one product feed. Each feed displays up to 25 of the notices returned by the source. These are recent windows, not permanent archives.
 - **Alerts** opens from the bell in the header or beside a publisher. Enter one phrase per line. A case-insensitive substring match on any phrase qualifies. Product and vendor names, bulletin headlines, referenced CVE IDs and watched IDs are checked. Saving sets a baseline. Subsequent additions and revisions appear in the inbox. The browser retains 100 messages. A daily change in EPSS alone does not create a message.
-- Alerts run on page load and data refresh. Desktop notifications require the local server and browser permission. The private GitHub job has no access to personal alert settings, watchlists or review decisions. It updates the downloadable snapshot independently. No email or chat messages are sent.
+- Alerts run on page load and data refresh. Desktop notifications require browser permission and either the GitHub Pages site or local server. Your browser keeps personal alert settings, watchlists and review decisions out of the public snapshot. No email or chat messages are sent.
 - In **Advisories**, orange CVE links open matched tracker records. Other IDs link to NVD. A notice can reference a CVE without being its primary vendor advisory. The publisher's page remains the authority for affected releases.
 - **Sources** displays feed status, latest report dates and links. Checks use public RSS, Atom, JSON and vendor release indexes. Individual GitHub project feeds use the public [published advisory endpoint](https://docs.github.com/en/rest/security-advisories/repository-advisories), with a one-hour minimum between successful fetches per source to limit API usage.
 
@@ -46,9 +48,9 @@ The evidence timeline separates NVD publication, bulletin dates, KEV listing, an
 - [NVD CVE API](https://nvd.nist.gov/developers/vulnerabilities) supplies the publication date, available CVSS base scores, metric provider and selected vendor advisory references. The newest available CVSS version is shown, favoring a primary assessment within that version. Metrics are refreshed in batches of up to 90 IDs, with a seven-day recheck interval for previously matched rows. The server checks up to three batches per refresh. The command-line sync also backfills larger gaps. This product uses data from the NVD API but is not endorsed or certified by the NVD.
 - [FIRST EPSS](https://www.first.org/epss/data) supplies a dated probability and percentile from its daily CSV. The probability estimates exploitation in the next 30 days. Neither CVSS nor EPSS is proof of observed exploitation. Missing scores are shown as dashes and kept blank in exports.
 
-## Private GitHub automation
+## GitHub Pages deployment
 
-[Refresh ZeroWatch](.github/workflows/refresh.yml) runs on relevant pushes, manual dispatch and four times daily at 01:17, 07:17, 13:17 and 19:17 UTC. It checks the project, restores the last public-data cache, refreshes the feeds and saves the HTML as a private three-day Actions artifact. The workflow has read-only repository access, does not publish to Pages, and does not commit generated changes to main. GitHub schedules may be delayed and use the account's Actions allowance. The checked-in cache is the initial seed for local builds.
+[Refresh ZeroWatch](.github/workflows/refresh.yml) runs on relevant pushes to main, manual dispatch from main and four times daily at 01:17, 07:17, 13:17 and 19:17 UTC. GitHub may delay scheduled runs. The build job checks the project, restores the last public-data cache, refreshes the feeds and saves the standalone HTML as a three-day Actions artifact. A separate job deploys only `index.html` and `feeds.json` to GitHub Pages. The source tree retains a seed snapshot for local builds.
 
 ## Maintenance
 

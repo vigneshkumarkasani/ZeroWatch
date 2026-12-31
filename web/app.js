@@ -76,7 +76,9 @@ const tabs = {zero:'Zero-days',kev:'CISA KEV',all:'All CVEs'};
 const views = {tracker:'Zero-day tracker',advisories:'Vendor advisories',watchlist:'Watchlist',sources:'Data sources'};
 const reviews = readLocal('reviews', {});
 const watch = new Set(readLocal('watch', []));
-const onlineMode = location.protocol === 'http:' && location.hostname === '127.0.0.1';
+const localMode = location.protocol === 'http:' && location.hostname === '127.0.0.1';
+const pagesMode = location.protocol === 'https:' && location.hostname.endsWith('.github.io');
+const onlineMode = localMode || pagesMode;
 const sheet = 'https://docs.google.com/spreadsheets/d/1lkNJ0uQwbeC1ZTRrxdtuPLCIl7mlUreoKfSIgajnSyY/edit#gid=1190662839';
 const catalog = 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog';
 const pageSize = 15;
@@ -465,10 +467,12 @@ function renderSources() {
      <p>The two lists share <b>${fmt(overlap)}</b> CVEs. Matching by CVE ID gives <b>${fmt(records.length)}</b> distinct records. Public reports can lag or miss incidents. An empty result cannot rule out exposure.</p>
      <p>The zero-day label describes historical exploitation before a public patch. Check the advisory for current product and fix information. A CISA due date is the catalog’s deadline. Your own remediation schedule may differ.</p>
      <p>The zero-day chart uses patch dates. The KEV chart uses catalog addition dates. All CVEs uses the earlier of those dates when both exist. None measures the first attack. ${undated?`${undated} Project Zero record${undated===1?' has':'s have'} no patch date and ${undated===1?'is':'are'} excluded from the patch chart.`:''}</p>
-     <p>Charts summarize the chosen catalog through its check month in UTC. Vendor totals cover all years. Search and filters narrow the table and CSV export only. A row’s review status and bookmark are private to this browser and address.</p>
+     <p>Charts summarize the chosen catalog through its check month in UTC. Vendor totals cover all years. Search and filters narrow the table and CSV export only. Your browser stores your watchlist, alerts and review status locally.</p>
      <h2>Updates</h2>
-     <p>${onlineMode?'This local app checks sources every six hours while open. Use the refresh icon for an immediate check. Failed checks retain the last valid records.':
+     <p>${pagesMode?'GitHub Actions refreshes the data four times daily. This tab checks for a new snapshot every 30 minutes. Use the refresh icon to check now.':
+     localMode?'This local app checks sources every six hours while open. Use the refresh icon for an immediate check. Failed checks retain the last valid records.':
      'This is a portable snapshot. Run Open ZeroWatch.cmd in the project folder for automatic checks every six hours while open. You can also run python tracker.py --sync to update this HTML file, then reload it.'}</p>
+     ${pagesMode?external('https://github.com/vigneshkumarkasani/ZeroWatch','ZeroWatch on GitHub'):''}
    </article>`;
 }
 function renderStatus() {
@@ -486,6 +490,10 @@ function renderStatus() {
  const label=failedNames.length>3 ? failedNames.length+' sources' : failedNames.join(', ');
  $('#warning').innerHTML = (failed?'Refresh failed for '+escapeText(label)+'. Showing the last available data.':'Some feeds are overdue for a check.')+' <a href="#sources">View sources</a>';
  $('#sync').hidden = !onlineMode;
+ if (pagesMode) {
+   $('#sync').title = 'Check for a newer snapshot';
+   $('#sync').setAttribute('aria-label',$('#sync').title);
+ }
 }
 function showView(change=true) {
  const view = location.hash.slice(1);
@@ -517,9 +525,20 @@ async function sync(manual=false) {
  if (syncing || !onlineMode) return;
  syncing = $('#sync').disabled = true;
  try {
-   const res = await fetch('/sync',{method:'POST',headers:{'X-ZeroWatch':'sync'}});
-   if (!res.ok) throw new Error(res.status===409?'A refresh is already running.':'Could not refresh. Check the local server.');
+   const res = pagesMode
+     ? await fetch('./feeds.json',{cache:'no-cache',credentials:'omit'})
+     : await fetch('/sync',{method:'POST',headers:{'X-ZeroWatch':'sync'}});
+   if (!res.ok) throw new Error(res.status===409?'A refresh is already running.':'Could not refresh. Showing the last loaded records.');
    const updated = await res.json();
+   if (pagesMode) {
+     if (!updated?.zero?.rows || !updated?.kev?.rows || !updated?.vendors) throw new Error('Incomplete snapshot. Keeping the previous data.');
+     const latest = f => [f.zero.checked,f.kev.checked,f.epss?.checked].filter(Boolean).sort().at(-1);
+     if (latest(updated) < latest(feeds) || JSON.stringify(updated)===JSON.stringify(feeds)) {
+       renderStatus();
+       if (manual) notify('You have the latest available snapshot.');
+       return;
+     }
+   }
    const id = $('#drawer[open] #detailTitle.code')?.textContent;
    const before = new Set(records.map(r=>r.id));
    feeds = updated;
@@ -529,10 +548,11 @@ async function sync(manual=false) {
    if (id) openDetail(id);
    if (manual && feedHealth().some(f=>f.error)) notify('Refresh completed with source warnings.');
    else if (manual)
-     notify(added?`${fmt(added)} new CVEs added`:'Feeds checked. No new tracked CVEs.');
+     notify(added?`${fmt(added)} new CVEs added`:pagesMode?'Updated to the latest snapshot.':'Feeds checked. No new tracked CVEs.');
  } catch (err) {
    $('#warning').hidden=false;
-   $('#warning').textContent = err instanceof TypeError ? 'Could not reach the local server. Showing the last loaded records.' : err.message;
+   $('#warning').textContent = pagesMode ? 'Could not load the published update. Showing the last loaded records.' :
+     err instanceof TypeError ? 'Could not reach the local server. Showing the last loaded records.' : err.message;
  } finally {
    syncing = $('#sync').disabled = false;
  }
@@ -610,7 +630,9 @@ window.addEventListener('storage',event=>{
 /*INTEL*/
 joinFeeds();
 showView();
-if (onlineMode) {
+if (pagesMode) {
+ setInterval(()=>sync(),30*60*1000);
+} else if (localMode) {
  const hours = 6*60*60*1000;
  const due = Math.min(...[feeds.zero,feeds.kev].map(f=>Date.parse(f.checked||0)||0))+hours-Date.now();
  setTimeout(()=>{sync();setInterval(()=>sync(),hours);},Math.max(0,Math.min(hours,due)));

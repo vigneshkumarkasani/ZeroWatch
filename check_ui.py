@@ -149,6 +149,22 @@ def main():
         assert page.locator('#sync').is_hidden()
         check(page, feeds)
         print('Portable dashboard passed')
+        hosted = 'https://vigneshkumarkasani.github.io/ZeroWatch/'
+        page.route(hosted, lambda route: route.fulfill(path=tracker.OUTPUT, content_type='text/html'))
+        page.route(hosted + 'feeds.json', lambda route: route.fulfill(json=feeds))
+        page.goto(hosted)
+        with page.expect_response(hosted + 'feeds.json') as snapshot:
+            page.locator('#sync').click()
+        assert snapshot.value.request.method == 'GET'
+        page.get_by_text('You have the latest available snapshot.').wait_for()
+        page.locator('nav [data-view=sources]').click()
+        page.get_by_text('GitHub Actions refreshes', exact=False).wait_for()
+        page.locator('nav [data-view=tracker]').click()
+        page.route(hosted + 'feeds.json', lambda route: route.fulfill(status=503))
+        page.locator('#sync').click()
+        page.get_by_text('Could not load the published update.', exact=False).wait_for()
+        assert page.locator('#rows tr').count() > 0
+        print('GitHub Pages refresh and offline fallback passed')
         with tracker.ThreadingHTTPServer(('127.0.0.1', 0), tracker.TrackerHandler) as server:
             server.host = f'127.0.0.1:{server.server_port}'
             Thread(target=server.serve_forever, daemon=True).start()

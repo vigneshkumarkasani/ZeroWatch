@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   snapshot:
-    if: github.event.repository.private == true
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -39,7 +39,7 @@ jobs:
           path: data/feeds.json
           key: zerowatch-v2-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: zerowatch-v2-
-      - name: Build private snapshot
+      - name: Refresh dashboard and public data
         run: |
           python3 tracker.py --sync || {
             test -s ZeroWatch.html || exit 1
@@ -60,10 +60,35 @@ jobs:
               if failed:
                   print("- Cached or unavailable feeds include " + ", ".join(failed), file=out)
           PY
-      - name: Store dashboard for repository users
+      - name: Store portable dashboard
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ZeroWatch
           path: ZeroWatch.html
           if-no-files-found: error
           retention-days: 3
+      - name: Stage only the public dashboard and its data
+        run: |
+          mkdir _site
+          cp ZeroWatch.html _site/index.html
+          cp data/feeds.json _site/feeds.json
+      - name: Package Pages site
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+
+  deploy:
+    needs: snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy ZeroWatch to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
