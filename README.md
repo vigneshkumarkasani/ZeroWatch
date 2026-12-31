@@ -25,9 +25,15 @@ Watchlists, alerts, review status and theme live in browser storage. GitHub Page
 
 - **Advisories** searches the recent notices from the [publisher registry](publishers.json). The initial set has 80 feeds and indexes, including 34 GitHub-hosted project security feeds. Several publishers have more than one product feed. Each feed displays up to 25 of the notices returned by the source. These are recent windows, not permanent archives.
 - **Alerts** opens from the bell in the header or beside a publisher. Enter one phrase per line. A case-insensitive substring match on any phrase qualifies. Product and vendor names, bulletin headlines, referenced CVE IDs and watched IDs are checked. Saving sets a baseline. Subsequent additions and revisions appear in the inbox. The browser retains 100 messages. A daily change in EPSS alone does not create a message.
-- Alerts run on page load and data refresh. Desktop notifications require browser permission and either the GitHub Pages site or local server. Your browser keeps personal alert settings, watchlists and review decisions out of the public snapshot. No email or chat messages are sent.
+- In-browser alerts run on page load and data refresh. Desktop notifications require browser permission and either the GitHub Pages site or local server. Your browser keeps personal alert settings, watchlists and review decisions out of the public snapshot.
 - In **Advisories**, orange CVE links open matched tracker records. Other IDs link to NVD. A notice can reference a CVE without being its primary vendor advisory. The publisher's page remains the authority for affected releases.
 - **Sources** displays feed status, latest report dates and links. Checks use public RSS, Atom, JSON and vendor release indexes. Individual GitHub project feeds use the public [published advisory endpoint](https://docs.github.com/en/rest/security-advisories/repository-advisories). The Actions job checks them on each run using its read-only token. Local unauthenticated checks reuse successful GitHub results for one hour to stay within the API quota.
+
+## Telegram and patch follow-ups
+
+The [separate Telegram workflow](https://github.com/vigneshkumarkasani/threat-intel-monitor/actions/workflows/zerowatch.yml) checks the published snapshot at 24 and 54 minutes past the hour UTC, seven minutes after each scheduled refresh. It runs independently of open browser tabs. The destination is the monitor's configured chat. Personal watchlists and product rules stay in the browser.
+
+The first run marked existing records as seen. Every newly listed Project Zero CVE gets one message with a direct dashboard link and the patch date if known. If a patch date first appears later, the chat receives a follow-up. A missing date means the patch status is unknown. A patched zero-day stays in the historical list. Your review status changes only when you update it.
 
 ## What the dates mean
 
