@@ -6,6 +6,8 @@ on:
     paths:
       - '*.py'
       - 'web/**'
+      - 'zerowatch/**'
+      - '.github/workflows/zerowatch*.yml'
       - 'publishers.json'
       - 'events.json'
       - 'evidence.json'
