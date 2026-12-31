@@ -169,7 +169,7 @@ def main():
         check(page, feeds)
         print('Portable dashboard passed')
         hosted = 'https://vigneshkumarkasani.github.io/ZeroWatch/'
-        page.route("https://raw.githubusercontent.com/vigneshkumarkasani/threat-intel-monitor/zerowatch-live/**", lambda route: route.abort())
+        page.route("https://raw.githubusercontent.com/vigneshkumarkasani/ZeroWatch/zerowatch-live/**", lambda route: route.abort())
         page.route(hosted+'status.json',lambda route:route.fulfill(json={'schema':2,'checked':{k:feeds[k]['checked'] for k in ('zero','kev')}}))
         page.route(hosted+'sw.js',lambda route:route.abort())
         page.route(hosted, lambda route: route.fulfill(path=tracker.OUTPUT, content_type='text/html'))

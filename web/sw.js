@@ -2,7 +2,7 @@
 // Public assets only. Network first so a cached snapshot never blocks fresh data.
 const version='zw-public-2';
 const base=self.registration.scope;
-const mirror='https://raw.githubusercontent.com/vigneshkumarkasani/threat-intel-monitor/zerowatch-live/';
+const mirror='https://raw.githubusercontent.com/vigneshkumarkasani/ZeroWatch/zerowatch-live/';
 const shell=['','manifest.webmanifest','icon-192.png','icon-512.png'].map(p=>base+p);
 const allowed=new Set([...shell,...[base,mirror].flatMap(b=>['status.json','feeds.json'].map(p=>b+p))]);
 self.addEventListener('install',event=>event.waitUntil((async()=>{

@@ -8,11 +8,6 @@ on:
   schedule:
     - cron: '24,54 * * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'zerowatch/**'
-      - '.github/workflows/zerowatch.yml'
 
 permissions:
   contents: read
@@ -23,7 +18,7 @@ concurrency:
 
 jobs:
   notify:
-    if: github.repository == 'vigneshkumarkasani/threat-intel-monitor' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository)
+    if: github.repository == 'vigneshkumarkasani/ZeroWatch' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
@@ -36,6 +31,26 @@ jobs:
           sparse-checkout: zerowatch
       - name: Run offline alert tests
         run: python3 -I -m unittest discover -b -s zerowatch
+      # A missing branch gets a silent baseline, so existing CVEs are never announced again.
+      - name: Create the delivery ledger on the first run
+        env:
+          PUBLISH_TOKEN: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$PUBLISH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          remote="https://github.com/${GITHUB_REPOSITORY}.git"
+          header="http.https://github.com/.extraheader=AUTHORIZATION: basic $auth"
+          code=0
+          git -c "$header" ls-remote --exit-code "$remote" refs/heads/zerowatch-state >/dev/null || code=$?
+          if [ "$code" -eq 0 ]; then exit 0; fi
+          if [ "$code" -ne 2 ]; then echo "::error::Could not check the delivery ledger"; exit 1; fi
+          mkdir "$RUNNER_TEMP/ledger"
+          python3 -I zerowatch/notify.py --baseline "$RUNNER_TEMP/ledger/delivered.json"
+          cd "$RUNNER_TEMP/ledger"
+          git init -q -b zerowatch-state
+          git add delivered.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Start ZeroWatch delivery ledger'
+          git -c "$header" push -q "$remote" HEAD:refs/heads/zerowatch-state
       - name: Load delivery ledger
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -9,7 +9,7 @@ from enrichment import CVE, link
 
 ROOT = Path(__file__).resolve().parent
 SITE = 'https://vigneshkumarkasani.github.io/ZeroWatch/'
-MIRROR = 'https://raw.githubusercontent.com/vigneshkumarkasani/threat-intel-monitor/zerowatch-live/'
+MIRROR = 'https://raw.githubusercontent.com/vigneshkumarkasani/ZeroWatch/zerowatch-live/'
 
 
 def read(name):

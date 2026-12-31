@@ -7,7 +7,7 @@ import time
 from urllib.request import Request, urlopen
 
 SITE = "https://vigneshkumarkasani.github.io/ZeroWatch/"
-MIRROR = "https://raw.githubusercontent.com/vigneshkumarkasani/threat-intel-monitor/zerowatch-live/"
+MIRROR = "https://raw.githubusercontent.com/vigneshkumarkasani/ZeroWatch/zerowatch-live/"
 
 
 def read(base, name, limit):

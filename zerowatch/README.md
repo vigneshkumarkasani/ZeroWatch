@@ -1,12 +1,12 @@
 # ZeroWatch Telegram notifications
 
-[Dashboard](https://vigneshkumarkasani.github.io/ZeroWatch/) · [Delivery runs](https://github.com/vigneshkumarkasani/threat-intel-monitor/actions/workflows/zerowatch.yml) · [Backup checks](https://github.com/vigneshkumarkasani/threat-intel-monitor/actions/workflows/zerowatch-backup.yml)
+[Dashboard](https://vigneshkumarkasani.github.io/ZeroWatch/) · [Delivery runs](https://github.com/vigneshkumarkasani/ZeroWatch/actions/workflows/zerowatch.yml) · [Backup checks](https://github.com/vigneshkumarkasani/ZeroWatch/actions/workflows/zerowatch-backup.yml)
 
 ## Use a dedicated bot
 
 1. Use [BotFather](https://t.me/BotFather) and send `/newbot`. Follow [Telegram's guide](https://core.telegram.org/bots/tutorial). Keep the token private.
 2. Press **Start** in a private chat with the new bot, or add it to the existing group or channel with permission to post.
-3. Open [Actions secrets](https://github.com/vigneshkumarkasani/threat-intel-monitor/settings/secrets/actions). If the destination changes, add `ZEROWATCH_CHAT_ID` first. Add `ZEROWATCH_BOT_TOKEN` last. The new token takes precedence on the next check. Without it, the existing monitor bot and chat remain in use. The main monitor keeps its own bot.
+3. Open [Actions secrets](https://github.com/vigneshkumarkasani/ZeroWatch/settings/secrets/actions). Add `ZEROWATCH_CHAT_ID` for the destination chat. Then add `ZEROWATCH_BOT_TOKEN`. Both are required. Alerts stop with an error if either is missing.
 4. Manually run **ZeroWatch Telegram alerts** on main to verify access and process real changes. **ZeroWatch Telegram preview** is separate and sends one labeled test when deliberately triggered by the owner.
 
 ## Private product rules
@@ -25,8 +25,8 @@ These rules add alerts for newly listed KEVs and new or revised publisher notice
 
 ## Data and recovery
 
-The backup listens for completed runs of the existing monitor on main. It ignores untrusted triggers and never executes code or artifacts from a triggering run. It compares both public timestamps, copies newer primary releases or refreshes from a pinned ZeroWatch revision when the newest snapshot is around 30 minutes old. Only public data is pushed to [zerowatch-live](https://github.com/vigneshkumarkasani/threat-intel-monitor/tree/zerowatch-live). Update the pinned revision when changing parsers or evidence. The backup cannot repair a platform-wide Actions outage.
+The backup runs after **Refresh ZeroWatch** finishes on main and at 5 and 35 minutes past the UTC hour. It ignores untrusted triggers and never executes code or artifacts from a triggering run. It compares both public timestamps, copies newer primary releases or rebuilds from the main branch when the newest snapshot is around 30 minutes old. Only public data is pushed to [zerowatch-live](https://github.com/vigneshkumarkasani/ZeroWatch/tree/zerowatch-live). The backup cannot repair a platform-wide Actions outage.
 
-The independent `zerowatch-state` branch contains `delivered.json` and `activity.json`. These track public CVE IDs, patch dates, bulletin fingerprints and digest counters. Bot credentials, chat IDs and watch terms stay out of these files. Each accepted message is checkpointed before another send. An interruption between Telegram acceptance and the push can cause a repeat. A missing delivery ledger, stale core snapshot or unexpected drop in coverage stops delivery. Keep the baseline intact.
+The independent `zerowatch-state` branch contains `delivered.json` and `activity.json`. These track public CVE IDs, patch dates, bulletin fingerprints and digest counters. Bot credentials, chat IDs and watch terms stay out of these files. Each accepted message is checkpointed before another send. An interruption between Telegram acceptance and the push can cause a repeat. If the branch is missing, the next run records every current CVE as already seen and sends nothing for them. A damaged ledger, stale core snapshot or unexpected drop in coverage stops delivery. Keep the baseline intact.
 
 Run `python -I -B -m unittest discover -b -s zerowatch` for offline checks. Tests use synthetic data and never contact the chat.
