@@ -538,7 +538,7 @@ function showView(change=true) {
  if (state.view==='sources') renderSources();
  if (change && linkedId) openDetail(linkedId);
 }
-const mirror = 'https://raw.githubusercontent.com/vigneshkumarkasani/threat-intel-monitor/zerowatch-live/';
+const mirror = 'https://raw.githubusercontent.com/vigneshkumarkasani/ZeroWatch/zerowatch-live/';
 async function publishedSnapshot() {
  const get = path=>fetch(path,{cache:'no-cache',credentials:'omit',signal:AbortSignal.timeout(18000)});
  const options=await Promise.allSettled(['./',mirror].map(async base=>{
