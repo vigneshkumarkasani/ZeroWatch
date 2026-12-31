@@ -186,7 +186,7 @@ function alertCenter(follow='') {
    <section class="detailGroup">
      <h3>Telegram watchlist</h3>
      <p class="detailText">Only the bot owner can configure the Telegram chat. Copy these terms and saved CVEs to the ZEROWATCH_WATCHLIST secret. Browser settings stay local.</p>
-     <div class="refs"><button id="copyTerms" class="button">Copy watchlist</button><a class="button" href="https://github.com/vigneshkumarkasani/threat-intel-monitor/blob/main/zerowatch/README.md" target="_blank" rel="noreferrer">Bot setup</a></div>
+     <div class="refs"><button id="copyTerms" class="button">Copy watchlist</button><a class="button" href="https://github.com/vigneshkumarkasani/ZeroWatch/blob/main/zerowatch/README.md" target="_blank" rel="noreferrer">Bot setup</a></div>
    </section>
    <section class="detailGroup"><div class="detailBar"><h3>Inbox</h3><button class="textButton" id="readAlerts">Mark all read</button></div>
      <div id="inbox"></div>
