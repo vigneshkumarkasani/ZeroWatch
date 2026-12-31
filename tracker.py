@@ -71,6 +71,7 @@ def parse_zero(raw):
         if not CVE.fullmatch(key) or key in entries:
             raise ValueError(f"Invalid or repeated CVE on row {index}")
         patch = row["Date Patched"].strip()
+        discovery = (row.get("Date Discovered") or "").strip()
         vendor = clean(row["Vendor"])
         entries[key] = {
             "vendor": {"TrendMicro": "Trend Micro", "VMWare": "VMware"}.get(vendor, vendor),
@@ -80,6 +81,8 @@ def parse_zero(raw):
             "advisory": advisory_url(row["Advisory"]),
             "row": index,
         }
+        if re.fullmatch(r"\d{4}-\d\d-\d\d",discovery):
+            entries[key]["discovered"] = day(discovery)
     if not entries:
         raise ValueError("Empty Project Zero export")
     return {"rows": entries}
@@ -159,8 +162,8 @@ def build(feeds):
     def source(filename):
         return (ROOT / "web" / filename).read_text(encoding="utf-8")
 
-    html = source("index.html").replace("/*STYLE*/", source("style.css") + "\n" + source("intel.css"))
-    js = source("app.js").replace("/*INTEL*/", source("intel.js"))
+    html = source("index.html").replace("/*STYLE*/", "\n".join(source(n+".css") for n in ("style","intel","insights")))
+    js = source("app.js").replace("/*INTEL*/", source("intel.js")+"\n"+source("insights.js"))
     html = html.replace("/*SCRIPT*/", js).replace("/*FEEDS*/", encode(feeds))
     atomic_write(OUTPUT, html)
 

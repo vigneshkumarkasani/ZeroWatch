@@ -70,7 +70,7 @@ def record(feeds, key):
         sources.append(dict(name=z['authority'],url=z['proof']))
     return dict(id=key, vendor=(z or k)['vendor'], product=(z or k)['product'],
                 zeroDay=bool(z), evidence=sources, events=feeds['events'].get(key,[]),
-                patched=z.get('patched') or None, fixed=z.get('fixed') or None,
+                discovered=z.get('discovered'), patched=z.get('patched') or None, fixed=z.get('fixed') or None,
                 patchSource=z.get('patchSource') or z.get('advisory') or None,
                 action=z.get('action') or k.get('action') or None,
                 kevAdded=k.get('added'), ransomware='known' if k.get('ransomware') else 'unknown',
@@ -124,4 +124,3 @@ def export(feeds, folder):
 
 if __name__ == '__main__':
     export(read('data/feeds.json'), ROOT/'_site')
-

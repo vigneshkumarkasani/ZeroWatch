@@ -23,31 +23,48 @@ Watchlists, alerts, review status and theme live in browser storage. GitHub Page
 
 ## Follow products and advisories
 
-- **Advisories** searches the recent notices from the [publisher registry](publishers.json). The initial set has 80 feeds and indexes, including 34 GitHub-hosted project security feeds. Several publishers have more than one product feed. Each feed displays up to 25 of the notices returned by the source. These are recent windows, not permanent archives.
+- **Advisories** searches the recent notices from the [publisher registry](publishers.json). The registry includes 163 feeds and indexes, including 110 GitHub-hosted project advisory feeds. Several publishers have more than one product feed. Each feed displays up to 25 of the notices returned by the source. Each source covers a rolling window.
 - **Alerts** opens from the bell in the header or beside a publisher. Enter one phrase per line. A case-insensitive substring match on any phrase qualifies. Product and vendor names, bulletin headlines, referenced CVE IDs and watched IDs are checked. Saving sets a baseline. Subsequent additions and revisions appear in the inbox. The browser retains 100 messages. A daily change in EPSS alone does not create a message.
 - In-browser alerts run on page load and data refresh. Desktop notifications require browser permission and either the GitHub Pages site or local server. Your browser keeps personal alert settings, watchlists and review decisions out of the public snapshot.
 - In **Advisories**, orange CVE links open matched tracker records. Other IDs link to NVD. A notice can reference a CVE without being its primary vendor advisory. The publisher's page remains the authority for affected releases.
-- **Sources** displays feed status, latest report dates and links. Checks use public RSS, Atom, JSON and vendor release indexes. Individual GitHub project feeds use the public [published advisory endpoint](https://docs.github.com/en/rest/security-advisories/repository-advisories). The Actions job checks them on each run using its read-only token. Local unauthenticated checks reuse successful GitHub results for one hour to stay within the API quota.
+- **Sources** displays feed status, latest report dates and links. Checks use public RSS, Atom, JSON and vendor release indexes. Individual GitHub project feeds use the public [published advisory endpoint](https://docs.github.com/en/rest/security-advisories/repository-advisories). The Actions build checks them with a job token. Local unauthenticated checks reuse successful GitHub results for an hour and may reach the anonymous request limit.
 
 ## Telegram and patch follow-ups
 
-The [separate Telegram workflow](https://github.com/vigneshkumarkasani/threat-intel-monitor/actions/workflows/zerowatch.yml) checks the published snapshot at 24 and 54 minutes past the hour UTC, seven minutes after each scheduled refresh. It runs independently of open browser tabs. The destination is the monitor's configured chat. Personal watchlists and product rules stay in the browser.
+The [independent Telegram workflow](https://github.com/vigneshkumarkasani/threat-intel-monitor/actions/workflows/zerowatch.yml) checks the newest public snapshot after each backup check and at 24 and 54 minutes past each UTC hour. [Bot setup and delivery rules](https://github.com/vigneshkumarkasani/threat-intel-monitor/blob/main/zerowatch/README.md) cover private product keywords, the daily briefing, CISA ransomware updates and bot credentials.
 
-The first run marked existing records as seen. Every newly listed Project Zero CVE gets one message with a direct dashboard link and the patch date if known. If a patch date first appears later, the chat receives a follow-up. A missing date means the patch status is unknown. A patched zero-day stays in the historical list. Your review status changes only when you update it.
+New listings include any known patch date. An unknown date becoming known triggers a separate update. Review status remains local until you change it. The six historical entries added during the coverage expansion were marked seen without sending alerts.
+
+## Analytics and installation
+
+[Analytics](https://vigneshkumarkasani.github.io/ZeroWatch/#analytics) filters by vendor and year. The median and distribution include only exact discovery and patch dates in chronological order. The discovery date recorded by Project Zero can differ from the first observed attack. The evidence timeline links directly to the reports. Dates with only month-level precision stay out of day counts.
+
+On supporting browsers, open the HTTPS dashboard, then choose **Install app** or the browser's installation option. On iPhone, use **Share → Add to Home Screen**. After a successful visit, the app can reopen offline with cached public data. Reconnect for newer data. Browser alerts run only while the dashboard is open. Telegram works independently.
+
+## Public data
+
+| Endpoint | Contents |
+| --- | --- |
+| [JSON API v1](https://vigneshkumarkasani.github.io/ZeroWatch/api/v1/cves.json) | All tracked CVEs, evidence links, dates, fixed versions where available, CVSS, EPSS and KEV flags |
+| [RSS](https://vigneshkumarkasani.github.io/ZeroWatch/rss.xml) | Up to 60 recent zero-day listings and patch updates, keyed by CVE and patch date |
+| [Status](https://vigneshkumarkasani.github.io/ZeroWatch/status.json) | Snapshot generation time, core check times and record counts |
+| [Full snapshot](https://vigneshkumarkasani.github.io/ZeroWatch/feeds.json) | All dashboard inputs, including the advisory directory |
+
+These public GET endpoints require no key. API records use ISO dates. Missing information is null. EPSS is a probability from 0 to 1. Ransomware status is known or unknown. Compare the earlier of the two core timestamps in each status file to select the freshest snapshot. The [backup directory](https://github.com/vigneshkumarkasani/threat-intel-monitor/tree/zerowatch-live) has the same data paths, including [backup status](https://raw.githubusercontent.com/vigneshkumarkasani/threat-intel-monitor/zerowatch-live/status.json), [API](https://raw.githubusercontent.com/vigneshkumarkasani/threat-intel-monitor/zerowatch-live/api/v1/cves.json) and [RSS](https://raw.githubusercontent.com/vigneshkumarkasani/threat-intel-monitor/zerowatch-live/rss.xml). Each static endpoint reflects its own last successful build.
 
 ## What the dates mean
 
 | View | Inclusion | Chart and date column |
 | --- | --- | --- |
-| Zero-days | CVEs from the [Google Project Zero tracking sheet](https://docs.google.com/spreadsheets/d/1lkNJ0uQwbeC1ZTRrxdtuPLCIl7mlUreoKfSIgajnSyY/edit#gid=1190662839) | Recorded patch date |
+| Zero-days | CVEs from the [Google Project Zero tracking sheet](https://docs.google.com/spreadsheets/d/1lkNJ0uQwbeC1ZTRrxdtuPLCIl7mlUreoKfSIgajnSyY/edit#gid=1190662839), [reviewed incident reports](evidence.json) and scoped Chrome release evidence | Recorded patch date |
 | CISA KEV | [CISA Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | Addition to the catalog |
 | All CVEs | Union by CVE ID | Earlier of the two available dates |
 
-Zero-day describes historical exploitation before a public fix. The label follows Project Zero's selection, which includes high-confidence assessments. Its scope is selective. KEV records known exploitation and does not by itself establish zero-day timing. Neither list is comprehensive. Unknown dates are omitted from the corresponding chart and remain visible in the table. The dates do not establish when an attack began. A CISA due date comes from its catalog. Consult the current vendor guidance for applicability.
+Zero-day describes historical exploitation before a public fix. The label accepts Project Zero's high-confidence assessments, individually reviewed incident reports and explicit Chrome desktop stable notices that name a specific CVE as exploited in the wild at release. Each additional record retains its evidence link. KEV records known exploitation and does not by itself establish zero-day timing. Neither list is comprehensive. Unknown dates are omitted from the corresponding chart and remain visible in the table. The dates do not establish when an attack began. A CISA due date comes from its catalog. Consult the current vendor guidance for applicability.
 
-Where both sources list a CVE, All CVEs prefers the Project Zero vendor and product labels. The detail pane and search retain both names. Advisory links come from Project Zero's advisory field. For CISA references, open **CISA notes** in the detail pane.
+Where both sources list a CVE, All CVEs prefers the Project Zero vendor and product labels. The detail pane and search retain both names. Advisory links come from reviewed reports and Project Zero. For CISA references, open **CISA notes** in the detail pane.
 
-The evidence timeline separates NVD publication, bulletin dates, KEV listing, and recorded patches. Additional source-linked observation dates are maintained in [events.json](events.json). These are manually verified examples with the precision of the original reports. The first exploitation date remains unknown for most records. A zero-day label follows Project Zero membership even when other sources have additional details.
+The evidence timeline separates NVD publication, bulletin dates, KEV listing, and recorded patches. Additional source-linked observation dates are maintained in [events.json](events.json). These are manually verified examples with the precision of the original reports. The first exploitation date remains unknown for most records. Fixed releases are historical examples from the cited vendor or response team. Follow current vendor guidance for supported branches. GitHub-hosted package fixes come directly from the published advisory.
 
 ## Score provenance
 
@@ -56,7 +73,7 @@ The evidence timeline separates NVD publication, bulletin dates, KEV listing, an
 
 ## GitHub Pages deployment
 
-[Refresh ZeroWatch](.github/workflows/refresh.yml) runs on relevant pushes to main, manual dispatch from main and every 30 minutes at 17 and 47 minutes past the hour UTC. GitHub may delay scheduled runs. The build job checks the project, restores the last public-data cache, refreshes the feeds and saves the standalone HTML as a three-day Actions artifact. A separate job deploys only `index.html` and `feeds.json` to GitHub Pages. The source tree retains a seed snapshot for local builds.
+[Refresh ZeroWatch](.github/workflows/refresh.yml) runs on relevant pushes to main, manual dispatch from main and every 30 minutes at 17 and 47 minutes past the hour UTC. GitHub may delay scheduled runs. The build job checks the project, restores the last public-data cache, refreshes the feeds and saves the standalone HTML as a three-day Actions artifact. A separate job deploys the dashboard, public data and install assets to GitHub Pages. An [independent backup check](https://github.com/vigneshkumarkasani/threat-intel-monitor/actions/workflows/zerowatch-backup.yml) uses the existing monitor heartbeat and a pinned build revision. It refreshes public data when the newest core check is about 30 minutes old. The dashboard warns after 45 minutes. Either scheduler can be delayed. The source tree retains a seed snapshot for local builds.
 
 ## Maintenance
 
@@ -67,6 +84,8 @@ The evidence timeline separates NVD publication, bulletin dates, KEV listing, an
 | `python tracker.py --sync` | Refresh both feeds and regenerate the HTML |
 | `python tracker.py --build` | Rebuild the HTML from the cached data and the files in `web/` |
 | `python -m unittest -v` | Run offline parser and cache tests |
+| `python catalog.py` then `python stage.py` | Create API, RSS and installable site assets in `_site` after building the dashboard |
+| `python check_public.py` | Check staged API, RSS and offline mode, or add `--live` to test Pages |
 | `python check_ui.py` | Run optional browser checks using Playwright for Python and Chrome |
 
 The local dashboard requests a refresh when the older successful check is 30 minutes old and every 30 minutes thereafter while open. A sleeping computer or suspended browser tab can delay checks. The refresh button requests an immediate update. No system service or scheduled task is installed.

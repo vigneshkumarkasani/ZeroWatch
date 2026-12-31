@@ -64,4 +64,3 @@ class CatalogTests(unittest.TestCase):
                  html_url='https://github.com/example/test/security/advisories/x',
                  vulnerabilities=[{'package':{'name':'lib'},'patched_versions':'2.1'}])])
         self.assertIn('lib · 2.1',publishers.parse('Example',url,raw.encode())[0]['fixed'])
-

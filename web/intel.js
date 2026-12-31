@@ -64,6 +64,7 @@ function historyFor({id,zero,kev}) {
  const dates = [...(feeds.events?.[id]||[])];
  const nvd=feeds.nvd?.rows?.[id];
  if (nvd?.published) dates.push({date:nvd.published,name:'CVE published in NVD',label:'NVD',source:nvdUrl+id});
+ if (zero?.discovered) dates.push({date:zero.discovered,name:'Discovery recorded',label:'Project Zero',source:sheet+'&range=A'+zero.row});
  if (zero?.patched) dates.push({date:zero.patched,name:'Patch released',label:zero.patchSource?'Patch guidance':'Project Zero',source:zero.patchSource||sheet+'&range=A'+zero.row});
  if (kev?.added) dates.push({date:kev.added,name:'Exploitation listed in KEV',label:'CISA',source:catalog+'?search_api_fulltext='+id});
  for (const item of noticeIndex.get(id)||[]) {
@@ -136,7 +137,7 @@ function matchedUpdates(rules) {
  for (const r of records) {
    const {id,zero:z,kev:k}=r;
    if (!match([id,z?.vendor,z?.product,k?.vendor,k?.product,k?.title].join(' '),[id])) continue;
-   const version = [z?.row?'P0':z?.authority,z?.patched,k?.added,k?.due,k?.action,r.cvss,k?.ransomware?'ransomware':''].join('|');
+   const version = [z?.row?'P0':z?.authority,z?.patched,k?.added,k?.due,k?.action,r.cvss].join('|')+(k?.ransomware?'|ransomware':'');
    results.push({key:id,version,title:`${id} · ${(z||k).vendor} ${(z||k).product}`,id,
      source:z?(z.row?'Project Zero':z.authority)+(k?' + KEV':''):'CISA KEV'});
  }
@@ -182,11 +183,24 @@ function alertCenter(follow='') {
    <div class="rulePreview" id="rulePreview" role="status"></div>
    <div class="detailBar"><button class="button primary" id="saveRules">Save alerts</button><span class="smallNote" id="savedRules" role="status"></span></div>
    <p class="smallNote">Saving starts with future changes. Alerts run when this dashboard loads or refreshes. Your last 100 alerts stay in this browser.</p>
+   <section class="detailGroup">
+     <h3>Telegram watchlist</h3>
+     <p class="detailText">Only the bot owner can configure the Telegram chat. Copy these terms and saved CVEs to the ZEROWATCH_WATCHLIST secret. Browser settings stay local.</p>
+     <div class="refs"><button id="copyTerms" class="button">Copy watchlist</button><a class="button" href="https://github.com/vigneshkumarkasani/threat-intel-monitor/blob/main/zerowatch/README.md" target="_blank" rel="noreferrer">Bot setup</a></div>
+   </section>
    <section class="detailGroup"><div class="detailBar"><h3>Inbox</h3><button class="textButton" id="readAlerts">Mark all read</button></div>
      <div id="inbox"></div>
    </section>`;
  const field=$('#rules');
  field.value=[...new Set([...rules.terms,...(follow?[follow]:[])])].join('\n');
+ $('#copyTerms').onclick=async()=>{
+   const values=[...new Set([...field.value.split('\n'),...($('#watchAlerts').checked?[...watch]:[])].map(v=>v.trim()).filter(Boolean))];
+   try {
+     if (!values.length) throw Error();
+     await navigator.clipboard.writeText(values.join('\n'));
+     $('#copyTerms').textContent='Copied '+values.length;
+   } catch { $('#copyTerms').textContent=values.length?'Copy unavailable':'Add a term first'; }
+ };
  const current = () => ({terms:[...new Set(field.value.split('\n').map(t=>t.trim()).filter(Boolean))],
    watch:$('#watchAlerts').checked,desktop:$('#desktopAlerts').checked});
  function preview() {

@@ -130,6 +130,25 @@ def check(page, feeds):
     q('#theme').click()
     assert q('html.light').count() == 1
     page.screenshot(path='.checks/sources.png')
+    q('nav [data-view=analytics]').click()
+    assert q('#measures strong').first.inner_text() == f"{len(zero):,}"
+    assert q('#annual button').count() > 0
+    q('#annual button').last.click()
+    assert q('#analysisYear').input_value()
+    q('#resetAnalysis').click()
+    q('#analysisVendor').select_option(label="Ivanti")
+    assert q('#caseList button').count() >= 3
+    q('[data-case="CVE-2025-0282"]').click()
+    assert '22.7R2.5' in q('#drawer').inner_text()
+    assert 'Mandiant' in q('#drawer').inner_text()
+    assert 'undefined' not in q('#drawer').inner_html()
+    q('#close').click()
+    q('#resetAnalysis').click()
+    page.screenshot(path='.checks/trends.png')
+    for width in (360,390,768,1024,1280):
+        page.set_viewport_size({'width': width,'height':820})
+        assert page.evaluate('document.documentElement.scrollWidth') <= width, width
+    page.set_viewport_size({'width':1280,'height':860})
     q('nav [data-view=tracker]').click()
     q('#query').fill('no-matching-keywords')
     assert q('#empty').is_visible() and q('#export').is_disabled()
@@ -150,6 +169,9 @@ def main():
         check(page, feeds)
         print('Portable dashboard passed')
         hosted = 'https://vigneshkumarkasani.github.io/ZeroWatch/'
+        page.route("https://raw.githubusercontent.com/vigneshkumarkasani/threat-intel-monitor/zerowatch-live/**", lambda route: route.abort())
+        page.route(hosted+'status.json',lambda route:route.fulfill(json={'schema':2,'checked':{k:feeds[k]['checked'] for k in ('zero','kev')}}))
+        page.route(hosted+'sw.js',lambda route:route.abort())
         page.route(hosted, lambda route: route.fulfill(path=tracker.OUTPUT, content_type='text/html'))
         page.route(hosted + 'feeds.json', lambda route: route.fulfill(json=feeds))
         page.goto(hosted)
@@ -172,7 +194,7 @@ def main():
             page.keyboard.press('Escape')
             page.wait_for_url(hosted+'#tracker')
         page.locator('nav [data-view=sources]').click()
-        page.get_by_text('GitHub Actions refreshes', exact=False).wait_for()
+        page.get_by_text('The main and backup snapshots', exact=False).wait_for()
         page.locator('nav [data-view=tracker]').click()
         page.route(hosted + 'feeds.json', lambda route: route.fulfill(status=503))
         page.locator('#sync').click()

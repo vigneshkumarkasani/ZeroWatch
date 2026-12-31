@@ -1,0 +1,55 @@
+#analytics .muted,.insight p,#measures span,#caseList small{color:var(--muted);font-size:13px}
+#measures{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;padding:22px 24px}
+#measures strong{display:block;margin-top:4px;font-size:26px;letter-spacing:-.5px;font-weight:600}
+#measures div+div{border-left:1px solid var(--border);padding-left:24px}
+.analysisGrid{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin:18px 0}
+.insight{padding:22px;min-width:0}
+.insight h2{font-size:16px;font-weight:600;margin-bottom:4px}
+#annual{display:flex;align-items:end;height:190px;gap:4px;overflow-x:auto;scrollbar-width:thin}
+#annual button{flex:1;display:flex;align-items:center;justify-content:end;flex-direction:column;gap:7px;border-radius:5px;min-width:21px;height:100%;font-size:12px;padding:0}
+#annual button span{background:var(--accent);border-radius:4px 4px 1px 1px;width:76%;max-width:50px}
+#annual small{color:var(--muted);font-size:12px}
+#annual small:before{content:"’"}
+#annual button:hover,#annual [aria-pressed=true]{background:var(--soft)}
+#annual [aria-pressed=true] span{background:var(--blue)}
+#delays{margin-top:22px;display:grid;gap:17px}
+#delays div{display:grid;grid-template-columns:100px 1fr 34px;gap:10px;align-items:center;font-size:13px}
+#delays .track{width:100%;height:8px}
+#delays .bar{min-width:0;background:var(--blue);display:block;height:100%;border-radius:inherit}
+#delays strong{text-align:right}
+#caseList{margin:16px 0}
+#caseList button{display:grid;align-items:center;grid-template-columns:1.6fr 1.6fr 1fr 1fr .6fr 18px;gap:13px;text-align:left;width:100%;font-size:13px;border-top:1px solid var(--border);padding:16px 4px}
+#caseList button:hover{background:var(--hover)}
+#caseList small{display:block;font-size:12px;line-height:1.6}
+#caseList b{color:var(--accent);font-family:ui-monospace,monospace}
+#caseList span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#caseList span:first-child small{white-space:normal}
+#caseList .icon{color:var(--muted)}
+#analytics .controls{gap:12px}
+#analytics select{max-width:250px}
+#analytics .controls .textButton{flex-shrink:0}
+@media(min-width:1141px) and (max-width:1300px){nav{gap:17px}.mast{gap:24px}}
+@media(max-width:1140px) and (min-width:721px){nav{gap:14px}nav a .icon{display:none}.mast{gap:16px}#status{display:none}}
+@media(max-width:940px){
+  .analysisGrid{grid-template-columns:1fr}
+  #caseList button{grid-template-columns:1fr 1fr 1fr;gap:11px}
+  #caseList span:first-child{grid-column:span 2}
+  #caseList span:nth-child(2){grid-row:2;grid-column:span 3}
+  #caseList .icon{grid-row:1;grid-column:3;justify-self:end}
+}
+@media(max-width:720px){
+  nav{gap:10px;overflow-x:auto;scrollbar-width:thin}
+  #analytics .tools{align-items:stretch}
+  #analytics .controls{display:grid;grid-template-columns:1fr 1fr auto}
+  #analytics select{max-width:100%;width:100%;min-width:0}
+  #measures{grid-template-columns:1fr 1fr;padding:16px}
+  #measures div:nth-child(3){padding:0;border:0}
+  #measures strong{font-size:22px}
+  .insight{padding:16px}
+  #caseList button{font-size:12px;gap:9px}
+  #caseList span{white-space:normal}
+  #caseList small{font-size:11px}
+  #annual{gap:1px}
+  footer{flex-wrap:wrap}
+}
+@media(max-width:395px){nav{gap:6px}nav a{font-size:11.5px}#savedCount{display:none}}

@@ -76,6 +76,9 @@ jobs:
           cp ZeroWatch.html _site/index.html
           cp data/feeds.json _site/feeds.json
           python3 catalog.py
+          python3 stage.py
+          node --check web/sw.js
+          node --check web/insights.js
       - name: Package Pages site
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

@@ -11,6 +11,7 @@ const dateText = iso => iso ? english(new Date(iso + 'T00:00:00Z'),
 const timeText = iso => iso ? english(new Date(iso),
  {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : 'Never';
 const symbols = {
+ bars:'M4 4v16h17M9 16v-5M14 16V5M19 16V8',
  bell:'M18 9a6 6 0 0 0-12 0c0 5-2 5-2 8h16c0-3-2-3-2-8M10 20a2 2 0 0 0 4 0',
  bulletin:'M5 3h16v15a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V8h3zM5 6v12M9 8h8M9 12h5M9 16h8',
  activity:'M2 12h5l3-9 4 18 3-9h5',
@@ -73,7 +74,7 @@ $('#theme').onclick = () => {
 
 const statuses = {open:'Unreviewed',reviewing:'In review',fixed:'Remediated',na:'Not affected'};
 const tabs = {zero:'Zero-days',kev:'CISA KEV',all:'All CVEs'};
-const views = {tracker:'Zero-day tracker',advisories:'Vendor advisories',watchlist:'Watchlist',sources:'Data sources'};
+const views = {analytics:'Analytics',tracker:'Zero-day tracker',advisories:'Vendor advisories',watchlist:'Watchlist',sources:'Data sources'};
 const reviews = readLocal('reviews', {});
 const watch = new Set(readLocal('watch', []));
 const localMode = location.protocol === 'http:' && location.hostname === '127.0.0.1';
@@ -468,6 +469,7 @@ function renderSources() {
  const undated = records.filter(r=>r.zero&&!r.zero.patched).length;
  $('#sources').innerHTML = `
    <div class="sourceGrid">${sourcePanel('zero')}${sourcePanel('kev')}</div>
+   ${dataAccess()}
    ${intelSources()}
    <article class="panel source">
      <h2>Coverage &amp; methodology</h2>
@@ -488,14 +490,15 @@ function renderStatus() {
  const stale = all.some(f=>f===feeds.nvd ? (!f.checked || Date.now()-Date.parse(f.checked)>8*86400000) : isOld(f));
  const checked = [feeds.zero,feeds.kev].map(f=>f.checked).filter(Boolean).sort()[0];
  const status = $('#status');
- status.classList.toggle('old',failed||stale);
- status.textContent = failed?'Check sources':`${onlineMode?(feeds.backup?'Backup':'Synced'):'Snapshot'} ${timeText(checked)}`;
+ const offline = pagesMode && !navigator.onLine;
+ status.classList.toggle('old',offline||failed||stale);
+ status.textContent = offline?'Offline':failed?'Check sources':`${onlineMode?(feeds.backup?'Backup':'Synced'):'Snapshot'} ${timeText(checked)}`;
  status.setAttribute('aria-label', status.textContent + '. View data sources.');
  status.title = 'Source details and update times';
- $('#warning').hidden = !stale && !failed;
+ $('#warning').hidden = !offline && !stale && !failed;
  const failedNames=Object.entries({ ...feeds.vendors, 'Project Zero':feeds.zero, 'CISA KEV':feeds.kev, NVD:feeds.nvd, EPSS:feeds.epss }).filter(([,f])=>f?.error).map(([k])=>k);
  const label=failedNames.length>3 ? failedNames.length+' sources' : failedNames.join(', ');
- $('#warning').innerHTML = (failed?'Refresh failed for '+escapeText(label)+'. Showing the last available data.':'Some feeds are overdue for a check.')+' <a href="#sources">View sources</a>';
+ $('#warning').innerHTML = (offline?'Offline. Showing the last saved snapshot.':failed?'Refresh failed for '+escapeText(label)+'. Showing the last available data.':'Some feeds are overdue for a check.')+' <a href="#sources">View sources</a>';
  $('#sync').hidden = !onlineMode;
  if (pagesMode) {
    $('#sync').title = 'Check for a newer snapshot';
@@ -524,7 +527,9 @@ function showView(change=true) {
  });
  $('h1').textContent = views[state.view];
  document.title = views[state.view]+' · ZeroWatch';
- $('#dashboard').hidden = $('#export').hidden = ['sources','advisories'].includes(state.view);
+ $('#dashboard').hidden = $('#export').hidden = ['sources','advisories','analytics'].includes(state.view);
+ $('#analytics').hidden = state.view!=='analytics';
+ if (state.view==='analytics') showAnalytics();
  $('#advisories').hidden = state.view!=='advisories';
  if (state.view==='advisories') showNotices(change);
  $('#sources').hidden = state.view!=='sources';
@@ -571,11 +576,11 @@ async function sync(manual=false) {
      const latest = f => [f.zero.checked,f.kev.checked].filter(Boolean).sort()[0];
      if (latest(updated) < latest(feeds) || JSON.stringify(updated)===JSON.stringify(feeds)) {
        renderStatus();
-       if (manual) notify('You have the latest available snapshot.');
+       if (manual) notify(navigator.onLine?'You have the latest available snapshot.':'Offline. Showing saved data.');
        return;
      }
    }
-   const id = $('#drawer[open] #detailTitle.code')?.textContent;
+   const id = $('#drawer[open] #detailTitle.code')?.textContent || (/^#CVE-\d{4}-\d{4,}$/i.test(location.hash)?location.hash.slice(1).toUpperCase():null);
    const before = new Set(records.map(r=>r.id));
    feeds = updated;
    joinFeeds();
@@ -645,7 +650,7 @@ document.addEventListener('click',e=>{
  }
 });
 document.addEventListener('keydown',e=>{
- if ($('#drawer').open || state.view==='sources' || e.altKey || e.ctrlKey || e.metaKey) return;
+ if ($('#drawer').open || ['analytics','sources'].includes(state.view) || e.altKey || e.ctrlKey || e.metaKey) return;
  if (e.key==='/' && !e.target.matches('input, select')) {
    e.preventDefault();$(state.view==='advisories'?'#noticeQuery':'#query').focus();
  }
@@ -671,7 +676,11 @@ joinFeeds();
 showView();
 const intervalMs = 30*60*1000;
 if (pagesMode) {
- if (Date.now()-Date.parse(feeds.generated||feeds.zero.checked)>intervalMs) sync();
+ if (Date.now()-Date.parse(feeds.generated||feeds.zero.checked)>intervalMs || feedHealth().some(f=>f.error)) sync();
+ document.addEventListener('visibilitychange',()=>{
+   if (!document.hidden && Date.now()-Date.parse(feeds.generated||feeds.zero.checked)>intervalMs) sync();
+ });
+ setInterval(renderStatus,60000);
  setInterval(()=>sync(),intervalMs);
 } else if (localMode) {
  const due = Math.min(...[feeds.zero,feeds.kev].map(f=>Date.parse(f.checked||0)||0))+intervalMs-Date.now();
