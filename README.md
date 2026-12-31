@@ -31,7 +31,7 @@ Watchlists, alerts, review status and theme live in browser storage. GitHub Page
 
 ## Telegram and patch follow-ups
 
-The [independent Telegram workflow](https://github.com/vigneshkumarkasani/threat-intel-monitor/actions/workflows/zerowatch.yml) checks the newest public snapshot after each backup check and at 24 and 54 minutes past each UTC hour. [Bot setup and delivery rules](https://github.com/vigneshkumarkasani/threat-intel-monitor/blob/main/zerowatch/README.md) cover private product keywords, the daily briefing, CISA ransomware updates and bot credentials.
+The [Telegram workflow](https://github.com/vigneshkumarkasani/ZeroWatch/actions/workflows/zerowatch.yml) checks the newest public snapshot after each backup check and at 24 and 54 minutes past each UTC hour. [Bot setup and delivery rules](https://github.com/vigneshkumarkasani/ZeroWatch/blob/main/zerowatch/README.md) cover private product keywords, the daily briefing, CISA ransomware updates and bot credentials.
 
 New listings include any known patch date. An unknown date becoming known triggers a separate update. Review status remains local until you change it. The six historical entries added during the coverage expansion were marked seen without sending alerts.
 
@@ -50,7 +50,7 @@ On supporting browsers, open the HTTPS dashboard, then choose **Install app** or
 | [Status](https://vigneshkumarkasani.github.io/ZeroWatch/status.json) | Snapshot generation time, core check times and record counts |
 | [Full snapshot](https://vigneshkumarkasani.github.io/ZeroWatch/feeds.json) | All dashboard inputs, including the advisory directory |
 
-These public GET endpoints require no key. API records use ISO dates. Missing information is null. EPSS is a probability from 0 to 1. Ransomware status is known or unknown. Compare the earlier of the two core timestamps in each status file to select the freshest snapshot. The [backup directory](https://github.com/vigneshkumarkasani/threat-intel-monitor/tree/zerowatch-live) has the same data paths, including [backup status](https://raw.githubusercontent.com/vigneshkumarkasani/threat-intel-monitor/zerowatch-live/status.json), [API](https://raw.githubusercontent.com/vigneshkumarkasani/threat-intel-monitor/zerowatch-live/api/v1/cves.json) and [RSS](https://raw.githubusercontent.com/vigneshkumarkasani/threat-intel-monitor/zerowatch-live/rss.xml). Each static endpoint reflects its own last successful build.
+These public GET endpoints require no key. API records use ISO dates. Missing information is null. EPSS is a probability from 0 to 1. Ransomware status is known or unknown. Compare the earlier of the two core timestamps in each status file to select the freshest snapshot. The [backup directory](https://github.com/vigneshkumarkasani/ZeroWatch/tree/zerowatch-live) has the same data paths, including [backup status](https://raw.githubusercontent.com/vigneshkumarkasani/ZeroWatch/zerowatch-live/status.json), [API](https://raw.githubusercontent.com/vigneshkumarkasani/ZeroWatch/zerowatch-live/api/v1/cves.json) and [RSS](https://raw.githubusercontent.com/vigneshkumarkasani/ZeroWatch/zerowatch-live/rss.xml). Each static endpoint reflects its own last successful build.
 
 ## What the dates mean
 
@@ -73,7 +73,7 @@ The evidence timeline separates NVD publication, bulletin dates, KEV listing, an
 
 ## GitHub Pages deployment
 
-[Refresh ZeroWatch](.github/workflows/refresh.yml) runs on relevant pushes to main, manual dispatch from main and every 30 minutes at 17 and 47 minutes past the hour UTC. GitHub may delay scheduled runs. The build job checks the project, restores the last public-data cache, refreshes the feeds and saves the standalone HTML as a three-day Actions artifact. A separate job deploys the dashboard, public data and install assets to GitHub Pages. An [independent backup check](https://github.com/vigneshkumarkasani/threat-intel-monitor/actions/workflows/zerowatch-backup.yml) uses the existing monitor heartbeat and a pinned build revision. It refreshes public data when the newest core check is about 30 minutes old. The dashboard warns after 45 minutes. Either scheduler can be delayed. The source tree retains a seed snapshot for local builds.
+[Refresh ZeroWatch](.github/workflows/refresh.yml) runs on relevant pushes to main, manual dispatch from main and every 30 minutes at 17 and 47 minutes past the hour UTC. GitHub may delay scheduled runs. The build job checks the project, restores the last public-data cache, refreshes the feeds and saves the standalone HTML as a three-day Actions artifact. A separate job deploys the dashboard, public data and install assets to GitHub Pages. A [separate backup check](https://github.com/vigneshkumarkasani/ZeroWatch/actions/workflows/zerowatch-backup.yml) runs after each refresh and at 5 and 35 minutes past the hour UTC. It copies the latest data to the `zerowatch-live` branch and rebuilds it when the newest core check is about 30 minutes old. The dashboard warns after 45 minutes. Either scheduler can be delayed. The source tree retains a seed snapshot for local builds.
 
 ## Maintenance
 
