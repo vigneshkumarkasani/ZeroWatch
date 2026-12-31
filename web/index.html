@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>ZeroWatch · Zero-day tracker</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23ff7538' stroke-width='5'/%3E%3Cpath d='M4 29L28 3' stroke='%23ff7538' stroke-width='5'/%3E%3C/svg%3E">
+  <style>/*STYLE*/</style>
+</head>
+<body>
+  <header>
+    <div class="shell mast">
+      <a class="brand" href="#tracker" aria-label="ZeroWatch home">
+        <svg width="34" height="34" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true">
+          <path d="M32 1 5 35H0l3.9-5A17 17 0 0 1 26 3.1L27.7 1H32ZM8.1 24.8 21.6 8A10.6 10.6 0 0 0 8.1 24.8Z" fill-rule="evenodd"/>
+          <path d="M31.1 7A17 17 0 0 1 8.6 32.1l4-5.1a10.6 10.6 0 0 0 14.4-14.8Z"/>
+        </svg>ZeroWatch
+      </a>
+      <nav aria-label="Main">
+        <a href="#tracker" data-view="tracker"><i data-icon="activity"></i>Tracker</a>
+        <a href="#advisories" data-view="advisories"><i data-icon="bulletin"></i>Advisories</a>
+        <a href="#watchlist" data-view="watchlist"><i data-icon="bookmark"></i>Watchlist<span id="savedCount" class="count" hidden></span></a>
+        <a href="#sources" data-view="sources"><i data-icon="database"></i>Sources</a>
+      </nav>
+      <div class="utility">
+        <a id="status" href="#sources"></a>
+        <button class="square" id="alertButton" title="Product alerts" aria-label="Product alerts"><i data-icon="bell"></i><span hidden id="unread"></span></button>
+        <button class="square" id="sync" title="Refresh feeds" aria-label="Refresh feeds"><i data-icon="refresh"></i></button>
+        <button class="square" id="theme" aria-label="Switch color theme"></button>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <div id="warning" role="status" hidden></div>
+    <div class="heading">
+      <h1>Zero-day tracker</h1>
+      <button id="export" class="button primary" title="Export matching records"><i data-icon="download"></i>Export CSV</button>
+    </div>
+    <section id="sources" hidden aria-label="Data sources"></section>
+    <section id="advisories" hidden aria-label="Vendor advisories">
+      <div class="tools">
+        <span id="noticeStats" role="status"></span>
+        <div class="controls">
+          <label class="search"><i data-icon="search"></i><input type="search" id="noticeQuery" aria-label="Search advisories" placeholder="Search bulletin, vendor, CVE..."></label>
+          <select id="publisher" aria-label="Publisher"></select>
+        </div>
+      </div>
+      <div id="notices" class="panel"></div>
+      <button id="moreNotices" class="button">Show more</button>
+    </section>
+    <div id="dashboard">
+      <div id="watchTools" class="panel" hidden>
+        <span id="watchHint"></span>
+        <button id="editWatch" class="button"><i data-icon="bookmark"></i>Edit watchlist</button>
+      </div>
+      <div id="overview">
+        <section class="panel activity">
+          <div class="panelHeading">
+            <h2 id="chartTitle"></h2>
+            <div class="period" aria-label="Chart period" role="group">
+              <button data-period="6">6M</button><button data-period="12">1Y</button><button data-period="24">2Y</button><button data-period="0">All</button>
+            </div>
+          </div>
+          <div id="summary"></div>
+          <div id="plot">
+            <svg id="chart" aria-labelledby="chartTitle" role="img"></svg>
+            <div id="tooltip" hidden></div>
+          </div>
+        </section>
+        <section class="panel ranking">
+          <div class="panelHeading"><h2>Top vendors</h2><span>All time</span></div>
+          <div id="vendors"></div>
+        </section>
+      </div>
+      <section id="records" aria-label="Vulnerability records">
+        <div class="tools">
+          <div id="tabs" role="group" aria-label="Catalog"></div>
+          <div class="controls">
+            <label class="search">
+              <i data-icon="search"></i>
+              <input id="query" aria-label="Search CVEs, vendors or products" placeholder="Search CVE, vendor, product..." type="search" autocomplete="off" spellcheck="false">
+              <kbd>/</kbd>
+            </label>
+            <button class="button" id="filters" aria-expanded="false" aria-controls="filterPanel"><i data-icon="filter"></i>Filters<span id="filterCount" class="count" hidden></span></button>
+          </div>
+        </div>
+        <div id="filterPanel" hidden>
+          <label>Vendor<select id="vendor"></select></label>
+          <label>Review status<select id="review"></select></label>
+          <label id="yearLabel"><span>Year</span><select id="year"></select></label>
+          <label>Evidence<select id="evidence"></select></label>
+          <button class="textButton reset">Reset filters</button>
+        </div>
+        <div class="panel tablePanel">
+          <table>
+            <thead id="columns"></thead><tbody id="rows"></tbody>
+          </table>
+          <div id="empty" hidden></div>
+          <div class="pagination">
+            <span id="pageinfo" role="status"></span>
+            <div id="pages"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <footer><span>ZeroWatch</span><a href="#sources">Coverage &amp; methodology <i data-icon="arrow"></i></a></footer>
+  </main>
+  <dialog id="drawer" aria-labelledby="detailTitle"></dialog>
+  <div id="toast" role="status" hidden></div>
+  <script id="dataset" type="application/json">/*FEEDS*/</script>
+  <script>/*SCRIPT*/</script>
+</body>
+</html>

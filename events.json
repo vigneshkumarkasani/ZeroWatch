@@ -1,0 +1,85 @@
+{
+  "CVE-2023-34362": [
+    {
+      "date": "2023-05-27",
+      "name": "Exploitation observed",
+      "source": "https://cloud.google.com/blog/topics/threat-intelligence/zero-day-moveit-data-theft",
+      "label": "Mandiant"
+    },
+    {
+      "date": "2023-05-31",
+      "name": "Vendor disclosure",
+      "source": "https://cloud.google.com/blog/topics/threat-intelligence/zero-day-moveit-data-theft",
+      "label": "Mandiant"
+    }
+  ],
+  "CVE-2023-4966": [
+    {
+      "date": "2023-08",
+      "name": "Exploitation observed",
+      "source": "https://cloud.google.com/blog/topics/threat-intelligence/session-hijacking-citrix-cve-2023-4966",
+      "label": "Mandiant",
+      "approx": "Late Aug 2023"
+    },
+    {
+      "date": "2023-10-10",
+      "name": "Vendor disclosure and firmware update",
+      "source": "https://cloud.google.com/blog/topics/threat-intelligence/session-hijacking-citrix-cve-2023-4966",
+      "label": "Mandiant"
+    }
+  ],
+  "CVE-2025-0282": [
+    {
+      "date": "2024-12",
+      "name": "Exploitation observed",
+      "source": "https://cloud.google.com/blog/topics/threat-intelligence/ivanti-connect-secure-vpn-zero-day",
+      "label": "Mandiant",
+      "approx": "Mid-Dec 2024"
+    },
+    {
+      "date": "2025-01-08",
+      "name": "Vendor disclosure",
+      "source": "https://cloud.google.com/blog/topics/threat-intelligence/ivanti-connect-secure-vpn-zero-day",
+      "label": "Mandiant"
+    }
+  ],
+  "CVE-2023-46805": [
+    {
+      "date": "2023-12",
+      "name": "Exploitation observed",
+      "source": "https://cloud.google.com/blog/topics/threat-intelligence/suspected-apt-targets-ivanti-zero-day",
+      "label": "Mandiant",
+      "approx": "Dec 2023"
+    },
+    {
+      "date": "2024-01-10",
+      "name": "Vendor disclosure",
+      "source": "https://cloud.google.com/blog/topics/threat-intelligence/suspected-apt-targets-ivanti-zero-day",
+      "label": "Mandiant"
+    }
+  ],
+  "CVE-2024-21887": [
+    {
+      "date": "2023-12",
+      "name": "Exploitation observed",
+      "source": "https://cloud.google.com/blog/topics/threat-intelligence/suspected-apt-targets-ivanti-zero-day",
+      "label": "Mandiant",
+      "approx": "Dec 2023"
+    },
+    {
+      "date": "2024-01-10",
+      "name": "Vendor disclosure",
+      "source": "https://cloud.google.com/blog/topics/threat-intelligence/suspected-apt-targets-ivanti-zero-day",
+      "label": "Mandiant"
+    }
+  ],
+  "CVE-2023-23397": [
+    {
+      "date": "2022-04",
+      "name": "Potential exploitation reported",
+      "source": "https://www.microsoft.com/en-us/security/blog/2023/03/24/guidance-for-investigating-attacks-using-cve-2023-23397/",
+      "label": "Microsoft",
+      "approx": "Apr 2022"
+    }
+  ]
+}
