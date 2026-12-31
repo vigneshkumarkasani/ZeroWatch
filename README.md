@@ -2,7 +2,7 @@
 
 ZeroWatch combines public zero-day reports, CISA remediation information, NVD publication and severity data, daily FIRST EPSS, and a searchable directory of security notices. Bookmark CVEs, watch a product and keep review decisions in your browser.
 
-**[Open ZeroWatch on GitHub Pages](https://vigneshkumarkasani.github.io/ZeroWatch/)** · [View refresh runs](https://github.com/vigneshkumarkasani/ZeroWatch/actions/workflows/refresh.yml)
+**[Open ZeroWatch](https://vigneshkumarkasani.github.io/ZeroWatch/)** · [View refresh runs](https://github.com/vigneshkumarkasani/ZeroWatch/actions/workflows/refresh.yml)
 
 The public site opens with the most recently deployed snapshot and checks for a new one every 30 minutes while open. The refresh button checks the published snapshot immediately. For a portable copy, open a completed workflow run, download the ZeroWatch artifact, extract it and open `ZeroWatch.html`.
 
