@@ -1,18 +1,17 @@
 name: ZeroWatch backup
 on:
   workflow_run:
-    workflows: ["Threat Intel Monitor"]
+    workflows: ["Refresh ZeroWatch"]
     types: [completed]
     branches: [main]
+  schedule:
+    - cron: '5,35 * * * *'
   workflow_dispatch:
     inputs:
       refresh:
         description: Refresh the backup now
         type: boolean
         default: true
-  push:
-    branches: [main]
-    paths: ['.github/workflows/zerowatch-backup.yml', 'zerowatch/backup.py']
 
 permissions:
   contents: read
@@ -23,11 +22,11 @@ concurrency:
 jobs:
   backup:
     if: >-
-      github.repository == 'vigneshkumarkasani/threat-intel-monitor' &&
+      github.repository == 'vigneshkumarkasani/ZeroWatch' &&
       github.ref == 'refs/heads/main' &&
       (github.event_name != 'workflow_run' ||
        (github.event.workflow_run.head_repository.full_name == github.repository &&
-        (github.event.workflow_run.event == 'workflow_dispatch' || github.event.workflow_run.event == 'schedule')))
+        contains(fromJSON('["push","workflow_dispatch","schedule"]'), github.event.workflow_run.event)))
     runs-on: ubuntu-latest
     timeout-minutes: 14
     permissions:
@@ -45,8 +44,6 @@ jobs:
         if: steps.check.outputs.refresh == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: vigneshkumarkasani/ZeroWatch
-          ref: b1535cb7b4700a3da867b1857d45edb0e4fc2e1d
           path: tracker
           persist-credentials: false
       - name: Check feeds and build data only
