@@ -81,5 +81,19 @@
       "label": "Microsoft",
       "approx": "Apr 2022"
     }
+  ],
+  "CVE-2024-3400": [
+    {
+      "date": "2024-03-26",
+      "name": "Attempted exploitation observed",
+      "label": "Volexity",
+      "source": "https://www.volexity.com/blog/2024/04/12/zero-day-exploitation-of-unauthenticated-remote-code-execution-vulnerability-in-globalprotect-cve-2024-3400/"
+    },
+    {
+      "date": "2024-04-12",
+      "name": "Vendor disclosure",
+      "label": "Palo Alto Networks",
+      "source": "https://security.paloaltonetworks.com/CVE-2024-3400"
+    }
   ]
 }

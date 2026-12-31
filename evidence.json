@@ -1,0 +1,86 @@
+{
+  "CVE-2023-34362": {
+    "vendor": "Progress",
+    "product": "MOVEit Transfer",
+    "type": "SQL injection",
+    "patched": "2023-05-31",
+    "fixed": "2023.0.1, 2022.1.5, 2022.0.4, 2021.1.4 or 2021.0.6",
+    "action": "Install current supported updates, including follow-up fixes. Review the vendor incident guidance.",
+    "advisory": "https://community.progress.com/s/article/MOVEit-Transfer-Critical-Vulnerability-31May2023",
+    "proof": "https://cloud.google.com/blog/topics/threat-intelligence/zero-day-moveit-data-theft",
+    "authority": "Mandiant",
+    "patchSource": "https://cert.europa.eu/publications/security-advisories/2023-033/"
+  },
+  "CVE-2023-4966": {
+    "vendor": "Citrix",
+    "product": "NetScaler ADC and Gateway",
+    "type": "Information disclosure",
+    "patched": "2023-10-10",
+    "fixed": "13.1 branch from 13.1-49.15. See the bulletin for other branches.",
+    "action": "Update appliances and follow vendor guidance to terminate existing sessions.",
+    "advisory": "https://support.citrix.com/article/CTX579459",
+    "proof": "https://cloud.google.com/blog/topics/threat-intelligence/session-hijacking-citrix-cve-2023-4966",
+    "authority": "Mandiant",
+    "patchSource": "https://support.citrix.com/article/CTX579459"
+  },
+  "CVE-2025-0282": {
+    "vendor": "Ivanti",
+    "product": "Connect Secure",
+    "type": "Stack buffer overflow",
+    "patched": "2025-01-08",
+    "fixed": "Connect Secure 22.7R2.5 on the 22.7R2 branch",
+    "action": "Review integrity checks and recovery guidance before upgrading.",
+    "advisory": "https://forums.ivanti.com/s/article/Security-Advisory-Ivanti-Connect-Secure-Policy-Secure-ZTA-Gateways-CVE-2025-0282-CVE-2025-0283",
+    "proof": "https://cloud.google.com/blog/topics/threat-intelligence/ivanti-connect-secure-vpn-zero-day",
+    "authority": "Mandiant",
+    "patchSource": "https://hub.ivanti.com/s/article/Security-Advisory-Ivanti-Connect-Secure-Policy-Secure-ZTA-Gateways-CVE-2025-0282-CVE-2025-0283?language=en_US"
+  },
+  "CVE-2023-46805": {
+    "vendor": "Ivanti",
+    "product": "Connect Secure and Policy Secure",
+    "type": "Authentication bypass",
+    "patched": "2024-01-31",
+    "fixed": "Connect Secure 9.1R14.4, 9.1R17.2, 9.1R18.3, 22.4R2.2, 22.5R1.1, 22.5R2.2 and Policy Secure 22.5R1.1",
+    "action": "Use the current supported release for your branch. Review vendor recovery instructions.",
+    "advisory": "https://forums.ivanti.com/s/article/CVE-2023-46805-Authentication-Bypass-CVE-2024-21887-Command-Injection-for-Ivanti-Connect-Secure-and-Ivanti-Policy-Secure-Gateways?language=en_US",
+    "proof": "https://cloud.google.com/blog/topics/threat-intelligence/suspected-apt-targets-ivanti-zero-day",
+    "authority": "Mandiant",
+    "patchSource": "https://www.ivanti.com/blog/security-update-for-ivanti-connect-secure-and-ivanti-policy-secure-gateways"
+  },
+  "CVE-2024-21887": {
+    "vendor": "Ivanti",
+    "product": "Connect Secure and Policy Secure",
+    "type": "Command injection",
+    "patched": "2024-01-31",
+    "fixed": "Connect Secure 9.1R14.4, 9.1R17.2, 9.1R18.3, 22.4R2.2, 22.5R1.1, 22.5R2.2 and Policy Secure 22.5R1.1",
+    "action": "Use the current supported release for your branch. Review vendor recovery instructions.",
+    "advisory": "https://forums.ivanti.com/s/article/CVE-2023-46805-Authentication-Bypass-CVE-2024-21887-Command-Injection-for-Ivanti-Connect-Secure-and-Ivanti-Policy-Secure-Gateways?language=en_US",
+    "proof": "https://cloud.google.com/blog/topics/threat-intelligence/suspected-apt-targets-ivanti-zero-day",
+    "authority": "Mandiant",
+    "patchSource": "https://www.ivanti.com/blog/security-update-for-ivanti-connect-secure-and-ivanti-policy-secure-gateways"
+  },
+  "CVE-2024-3400": {
+    "vendor": "Palo Alto Networks",
+    "product": "PAN-OS GlobalProtect",
+    "type": "Command injection",
+    "patched": "2024-04-14",
+    "fixed": "PAN-OS 10.2.9-h1, 11.0.4-h1, 11.1.2-h3 and branch-specific hotfixes",
+    "action": "Check the vendor version table and incident response guidance.",
+    "advisory": "https://security.paloaltonetworks.com/CVE-2024-3400",
+    "proof": "https://www.volexity.com/blog/2024/04/12/zero-day-exploitation-of-unauthenticated-remote-code-execution-vulnerability-in-globalprotect-cve-2024-3400/",
+    "authority": "Volexity",
+    "patchSource": "https://security.paloaltonetworks.com/CVE-2024-3400"
+  },
+  "CVE-2026-125350": {
+    "vendor": "Google",
+    "product": "Chrome",
+    "type": "Memory Corruption",
+    "patched": "2026-11-09",
+    "fixed": "Desktop stable 157.0.8103.50 or .51 on Windows and macOS, 157.0.8103.50 on Linux",
+    "action": "Update to the latest stable desktop release and restart Chrome.",
+    "advisory": "https://chromereleases.googleblog.com/2026/11/stable-channel-update-for-desktop_018223192.html",
+    "proof": "https://chromereleases.googleblog.com/2026/11/stable-channel-update-for-desktop_018223192.html",
+    "authority": "Chrome Releases",
+    "patchSource": "https://chromereleases.googleblog.com/2026/11/stable-channel-update-for-desktop_018223192.html"
+  }
+}

@@ -7,3 +7,5 @@ ZeroWatch.zip
 ZeroWatch.html
 .env
 *.log
+
+_site/

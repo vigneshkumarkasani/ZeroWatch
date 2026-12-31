@@ -341,6 +341,9 @@ function openDetail(id) {
    ${intelPanel(record)}
    <section class="detailGroup">
      <h3>Remediation</h3>
+     ${z?.fixed?line('Fixed releases',z.fixed)+'<p class="smallNote">These were fixes at release. Check the latest supported branch before upgrading.</p>':''}
+     ${z?.action?'<p class="detailText">'+escapeText(z.action)+'</p>':''}
+     ${z?.patchSource&&z.patchSource!==z.advisory?external(z.patchSource,'Patch guidance'):''}
      <p class="detailText">${escapeText(k?.action || 'Check the vendor advisory for the affected versions and available updates.')}</p>
      ${k?line('CISA due date',dateText(k.due)):''}
      <div class="refs">
@@ -349,10 +352,11 @@ function openDetail(id) {
      </div>
    </section>
    <section class="detailGroup">
-     <h3>Project Zero</h3>
+     <h3>Zero-day evidence</h3>
      ${z?`${line('Affected product',z.vendor+' · '+z.product)}
      ${line('Patch date',dateText(z.patched))}${line('Type',z.type==='???'?'Unspecified':z.type||'Unspecified')}
-     <div class="refs">${external(sheet+'&range=A'+z.row,'Tracking sheet')}</div>`:
+     <div class="refs">${z.row?external(sheet+'&range=A'+z.row,'Project Zero'):''}
+     ${z.proof?external(z.proof,z.authority):''}</div>`:
      '<p class="detailText">No matching Project Zero record in this snapshot. The timing of exploitation relative to a fix is unknown here.</p>'}
    </section>
    <section class="detailGroup">
@@ -421,18 +425,18 @@ function csvCell(value) {
  return '"'+text.replaceAll('"','""')+'"';
 }
 function exportCsv() {
- const rows = [['CVE','Vendor','Product','Project Zero listed','Project Zero type','Patch date',
+ const rows = [['CVE','Vendor','Product','Project Zero listed','Vulnerability type','Patch date',
    'CISA KEV listed','KEV added','CISA due date','Ransomware use','CISA required action','Vendor advisory',
    'Review status','Watchlist','CVE record','Project Zero checked UTC','CISA checked UTC',
-   'NVD publication','CVSS','CVSS version','CVSS source','EPSS probability','EPSS percentile','EPSS date','Vendor notices','Timeline']];
+   'NVD publication','CVSS','CVSS version','CVSS source','EPSS probability','EPSS percentile','EPSS date','Vendor notices','Timeline','Zero-day','Evidence link','Fixed versions','Patch guidance']];
  for (const {id,vendor,product,zero,kev} of matches) {
    const nvd = feeds.nvd?.rows?.[id], scores=feeds.epss?.rows?.[id];
-   rows.push([id,vendor,product,zero?'Yes':'No',zero?.type,zero?.patched,kev?'Yes':'No',kev?.added,kev?.due,
+   rows.push([id,vendor,product,zero?.row?'Yes':'No',zero?.type,zero?.patched,kev?'Yes':'No',kev?.added,kev?.due,
      kev?.ransomware?'Known':'Unknown',kev?.action,zero?.advisory,statuses[reviewOf(id)],watch.has(id)?'Yes':'No',
      'https://www.cve.org/CVERecord?id='+id,feeds.zero.checked,feeds.kev.checked,
      nvd?.published,nvd?.score,nvd?.version,nvd?.authority,scores?.[0],scores?.[1],scores?feeds.epss.date:'',
      (noticeIndex.get(id)||[]).map(a=>a.link).join(' '),
-     historyFor({id,zero,kev}).map(x=>(x.approx||x.date)+' '+x.name).join(' | ')]);
+     historyFor({id,zero,kev}).map(x=>(x.approx||x.date)+' '+x.name).join(' | '),zero?'Yes':'No',zero?.proof,zero?.fixed,zero?.patchSource]);
  }
  const text = rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
  const a = document.createElement('a');
@@ -441,18 +445,18 @@ function exportCsv() {
  a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-const isOld = feed => !feed.checked || Date.now()-Date.parse(feed.checked)>86400000;
+const isOld = feed => !feed.checked || Date.now()-Date.parse(feed.checked) > ([feeds.zero,feeds.kev].includes(feed) ? 45*60000 : 86400000);
 function sourcePanel(key) {
  const feed = feeds[key], zero = key==='zero';
  const count = Object.keys(feed.rows).length;
  const latest = Object.values(feed.rows).map(r=>r.patched).filter(Boolean).sort().at(-1);
- const status = feed.error ? (count?'Update failed · cached':'Unavailable') : isOld(feed)?'Over 24h old':'Loaded';
+ const status = feed.error ? (count?'Update failed · cached':'Unavailable') : isOld(feed)?'Over 45 min old':'Loaded';
  return `<article class="panel source">
-   <div class="sourceTitle"><h2>${zero?'Google Project Zero':'CISA KEV'}</h2>${badge(feed.error||isOld(feed)?'zero':'fixed',status)}</div>
-   <p>${zero?'CVE entries in the “In the Wild” tracking sheet qualify for the zero-day label. The sheet includes high-confidence assessments and covers a subset of products.':
+   <div class="sourceTitle"><h2>${zero?'Zero-day evidence':'CISA KEV'}</h2>${badge(feed.error||isOld(feed)?'zero':'fixed',status)}</div>
+   <p>${zero?'Project Zero entries, reviewed incident reports and explicit Chrome release statements qualify. Each record links to its evidence.':
    'The Known Exploited Vulnerabilities catalog records exploitation and gives remediation guidance. A listing alone does not establish when exploitation began.'}</p>
    <div style="width:100%">
-     ${line('CVEs',fmt(count))}
+     ${line('CVEs',fmt(count))}${zero?line('In Project Zero',fmt(feed.projectCount??count)):''}
      ${line('Last successful check',timeText(feed.checked))}
      ${line(zero?'Latest recorded patch':'Catalog release',dateText(zero?latest:feed.release))}
      ${!zero?line('Feed',feed.url?.includes('github')?'CISA GitHub mirror':'CISA'):''}
@@ -469,10 +473,10 @@ function renderSources() {
      <h2>Coverage &amp; methodology</h2>
      <p>The two lists share <b>${fmt(overlap)}</b> CVEs. Matching by CVE ID gives <b>${fmt(records.length)}</b> distinct records. Public reports can lag or miss incidents. An empty result cannot rule out exposure.</p>
      <p>The zero-day label describes historical exploitation before a public patch. Check the advisory for current product and fix information. A CISA due date is the catalog’s deadline. Your own remediation schedule may differ.</p>
-     <p>The zero-day chart uses patch dates. The KEV chart uses catalog addition dates. All CVEs uses the earlier of those dates when both exist. None measures the first attack. ${undated?`${undated} Project Zero record${undated===1?' has':'s have'} no patch date and ${undated===1?'is':'are'} excluded from the patch chart.`:''}</p>
+     <p>The zero-day chart uses patch dates. The KEV chart uses catalog addition dates. All CVEs uses the earlier of those dates when both exist. None measures the first attack. ${undated?`${undated} zero-day record${undated===1?' has':'s have'} no patch date and ${undated===1?'is':'are'} excluded from the patch chart.`:''}</p>
      <p>Charts summarize the chosen catalog through its check month in UTC. Vendor totals cover all years. Search and filters narrow the table and CSV export only. Your browser stores your watchlist, alerts and review status locally.</p>
      <h2>Updates</h2>
-     <p>${pagesMode?'GitHub Actions refreshes the data every 30 minutes, subject to scheduling delays. This tab checks for a new snapshot every 30 minutes. Use the refresh icon to check now.':
+     <p>${pagesMode?'The main and backup snapshots target 30-minute checks. Delays are possible. Core feeds are marked overdue after 45 minutes. This tab checks for a new snapshot every 30 minutes. Use the refresh icon to check now.':
      localMode?'This local app checks sources every 30 minutes while open. Unauthenticated GitHub feeds are checked hourly. Use the refresh icon for an immediate check. Failed checks retain the last valid records.':
      'This is a portable snapshot. Run Open ZeroWatch.cmd in the project folder for automatic checks every 30 minutes while open. You can also run python tracker.py --sync to update this HTML file, then reload it.'}</p>
      ${pagesMode?external('https://github.com/vigneshkumarkasani/ZeroWatch','ZeroWatch on GitHub'):''}
@@ -485,7 +489,7 @@ function renderStatus() {
  const checked = [feeds.zero,feeds.kev].map(f=>f.checked).filter(Boolean).sort()[0];
  const status = $('#status');
  status.classList.toggle('old',failed||stale);
- status.textContent = failed?'Check sources':`${onlineMode?'Synced':'Snapshot'} ${timeText(checked)}`;
+ status.textContent = failed?'Check sources':`${onlineMode?(feeds.backup?'Backup':'Synced'):'Snapshot'} ${timeText(checked)}`;
  status.setAttribute('aria-label', status.textContent + '. View data sources.');
  status.title = 'Source details and update times';
  $('#warning').hidden = !stale && !failed;
@@ -529,19 +533,42 @@ function showView(change=true) {
  if (state.view==='sources') renderSources();
  if (change && linkedId) openDetail(linkedId);
 }
+const mirror = 'https://raw.githubusercontent.com/vigneshkumarkasani/threat-intel-monitor/zerowatch-live/';
+async function publishedSnapshot() {
+ const get = path=>fetch(path,{cache:'no-cache',credentials:'omit',signal:AbortSignal.timeout(18000)});
+ const options=await Promise.allSettled(['./',mirror].map(async base=>{
+   const res=await get(base+'status.json');
+   if (!res.ok) throw Error();
+   const m=await res.json();
+   if (m.schema!==2 || !m.checked?.zero || !m.checked?.kev) throw Error();
+   return {base,date:Math.min(Date.parse(m.checked.zero), Date.parse(m.checked.kev))};
+ }));
+ const sites=options.filter(r=>r.status==='fulfilled').map(r=>r.value).sort((a,b)=>b.date-a.date);
+ for (const base of new Set([...sites.map(s=>s.base),'./',mirror])) {
+   try {
+     const res=await get(base+'feeds.json');
+     if (!res.ok) continue;
+     const next=await res.json();
+     if (next.schema!==2 || !next.zero?.rows || !next.kev?.rows || !next.vendors) continue;
+     if (base===mirror) next.backup=true;
+     return {ok:true,json:async()=>next};
+   } catch { /* Try the other independently published snapshot. */ }
+ }
+ return {ok:false};
+}
 let syncing = false;
 async function sync(manual=false) {
  if (syncing || !onlineMode) return;
  syncing = $('#sync').disabled = true;
  try {
    const res = pagesMode
-     ? await fetch('./feeds.json',{cache:'no-cache',credentials:'omit'})
+     ? await publishedSnapshot()
      : await fetch('/sync',{method:'POST',headers:{'X-ZeroWatch':'sync'}});
    if (!res.ok) throw new Error(res.status===409?'A refresh is already running.':'Could not refresh. Showing the last loaded records.');
    const updated = await res.json();
    if (pagesMode) {
      if (!updated?.zero?.rows || !updated?.kev?.rows || !updated?.vendors) throw new Error('Incomplete snapshot. Keeping the previous data.');
-     const latest = f => [f.zero.checked,f.kev.checked,f.epss?.checked].filter(Boolean).sort().at(-1);
+     const latest = f => [f.zero.checked,f.kev.checked].filter(Boolean).sort()[0];
      if (latest(updated) < latest(feeds) || JSON.stringify(updated)===JSON.stringify(feeds)) {
        renderStatus();
        if (manual) notify('You have the latest available snapshot.');
@@ -644,6 +671,7 @@ joinFeeds();
 showView();
 const intervalMs = 30*60*1000;
 if (pagesMode) {
+ if (Date.now()-Date.parse(feeds.generated||feeds.zero.checked)>intervalMs) sync();
  setInterval(()=>sync(),intervalMs);
 } else if (localMode) {
  const due = Math.min(...[feeds.zero,feeds.kev].map(f=>Date.parse(f.checked||0)||0))+intervalMs-Date.now();

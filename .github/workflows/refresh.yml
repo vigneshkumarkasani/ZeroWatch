@@ -8,6 +8,7 @@ on:
       - 'web/**'
       - 'publishers.json'
       - 'events.json'
+      - 'evidence.json'
       - '.github/workflows/refresh.yml'
   schedule:
     - cron: '17,47 * * * *'
@@ -74,6 +75,7 @@ jobs:
           mkdir _site
           cp ZeroWatch.html _site/index.html
           cp data/feeds.json _site/feeds.json
+          python3 catalog.py
       - name: Package Pages site
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

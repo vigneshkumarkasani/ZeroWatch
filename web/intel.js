@@ -34,6 +34,7 @@ function noticeCard(a) {
  return `<article class="notice">
    <div>${vendorName(a.vendor)}<time>${dateText(a.date)}</time></div>
    <div><a class="noticeTitle" href="${escapeText(a.link)}" target="_blank" rel="noreferrer">${escapeText(a.title)} ${icon('arrow')}</a>
+   ${a.fixed?`<p class="smallNote">Fixed releases · ${escapeText(a.fixed)}</p>`:''}
    ${a.ids.length?`<div class="noticeIDs">${idLinks}${a.ids.length>6?`<span>+${a.ids.length-6} more in notice</span>`:''}</div>`:''}</div>
    <button class="square" data-follow="${escapeText(a.vendor)}" title="Follow ${escapeText(a.vendor)}" aria-label="Follow ${escapeText(a.vendor)}">${icon('bell')}</button>
  </article>`;
@@ -63,7 +64,7 @@ function historyFor({id,zero,kev}) {
  const dates = [...(feeds.events?.[id]||[])];
  const nvd=feeds.nvd?.rows?.[id];
  if (nvd?.published) dates.push({date:nvd.published,name:'CVE published in NVD',label:'NVD',source:nvdUrl+id});
- if (zero?.patched) dates.push({date:zero.patched,name:'Patch released',label:'Project Zero',source:sheet+'&range=A'+zero.row});
+ if (zero?.patched) dates.push({date:zero.patched,name:'Patch released',label:zero.patchSource?'Patch guidance':'Project Zero',source:zero.patchSource||sheet+'&range=A'+zero.row});
  if (kev?.added) dates.push({date:kev.added,name:'Exploitation listed in KEV',label:'CISA',source:catalog+'?search_api_fulltext='+id});
  for (const item of noticeIndex.get(id)||[]) {
    dates.push({date:item.date,name:'Security bulletin',label:item.vendor,source:item.link});
@@ -112,7 +113,7 @@ function intelSources() {
    </div>
    <article class="panel source directory">
      <h2>Publisher directory</h2>
-     <p>${fmt(notices.length)} notices across ${vendors.length} public feeds and indexes. Each provides up to 25 notices. The date is the publisher’s publication or update date. A CVE mentioned in a notice may only be a reference. Only Project Zero and KEV determine tracker inclusion.</p>
+     <p>${fmt(notices.length)} notices across ${vendors.length} public feeds and indexes. Each provides up to 25 notices. The date is the publisher’s publication or update date. A CVE mentioned in a notice may only be a reference. Bulletins provide context. A bulletin match alone cannot establish zero-day status.</p>
      <details><summary>Inspect feed status and latest notices</summary>
      ${vendors.map(([key,v])=>`<div class="sourceRow">
        <a href="${escapeText(v.url)}" target="_blank" rel="noreferrer">${escapeText(key)} ${icon('arrow')}</a>
@@ -135,9 +136,9 @@ function matchedUpdates(rules) {
  for (const r of records) {
    const {id,zero:z,kev:k}=r;
    if (!match([id,z?.vendor,z?.product,k?.vendor,k?.product,k?.title].join(' '),[id])) continue;
-   const version = [z?.row?'P0':'',z?.patched,k?.added,k?.due,k?.action,r.cvss].join('|');
+   const version = [z?.row?'P0':z?.authority,z?.patched,k?.added,k?.due,k?.action,r.cvss,k?.ransomware?'ransomware':''].join('|');
    results.push({key:id,version,title:`${id} · ${(z||k).vendor} ${(z||k).product}`,id,
-     source:z&&k?'Project Zero + KEV':z?'Project Zero':'CISA KEV'});
+     source:z?(z.row?'Project Zero':z.authority)+(k?' + KEV':''):'CISA KEV'});
  }
  for (const a of notices) {
    if (!match([a.vendor,a.title,...a.ids].join(' '),a.ids)) continue;

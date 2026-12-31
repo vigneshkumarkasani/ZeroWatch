@@ -99,7 +99,7 @@ def index_rows(name, raw):
             yield plain(cells[2]),title,anchor[1],plain(row)
     elif name == "Atlassian":
         for url, stamp in re.findall(r'href="(https://confluence.atlassian.com/security/security-bulletin-([a-z]+-\d+-\d{4})-\d+.html)"',text):
-            yield stamp,"Atlassian security bulletin · "+stamp.replace("-"," ").title(),url,""
+            yield stamp,"Atlassian security bulletin Â· "+stamp.replace("-"," ").title(),url,""
     elif name == "Mozilla":
         for block in text.split("<h2>")[1:]:
             stamp = block.split("</h2>")[0]
@@ -115,7 +115,7 @@ def index_rows(name, raw):
         for block in text.split('<h2 id="')[1:]:
             stamp = block.split('"')[0]
             if CVE.search(block):
-                yield stamp, "Microsoft 365 apps security updates · "+stamp.replace("-"," ").title(),"#"+stamp,block
+                yield stamp, "Microsoft 365 apps security updates Â· "+stamp.replace("-"," ").title(),"#"+stamp,block
     elif name.startswith("Apache Tomcat"):
         for block in text.split('<h3 id="Fixed_in_Apache_Tomcat_')[1:]:
             version = block.split('"')[0]
@@ -131,6 +131,17 @@ def parse(name, url, raw):
         rows = json_rows(name, raw)
     else:
         rows = xml_rows(name, raw)
+    fixes = {}
+    if url.startswith("https://api.github.com/repos/"):
+        for advisory in json.loads(raw):
+            versions = []
+            for item in advisory.get("vulnerabilities") or []:
+                version = item.get("patched_versions")
+                package = (item.get("package") or {}).get("name")
+                if version and package:
+                    versions.append(f"{package} · {version}"[:180])
+            if versions:
+                fixes[advisory.get("html_url")] = " / ".join(dict.fromkeys(versions))[:650]
     distinct = {}
     for stamp,title,href,body in rows:
         published = iso(stamp)
@@ -139,6 +150,18 @@ def parse(name, url, raw):
             continue
         ids = sorted(set(CVE.findall((title+" "+body+" "+target).upper())))
         row = {"date":published,"title":title[:250],"link":target,"ids":ids}
+        if target in fixes:
+            row["fixed"] = fixes[target]
+        if (name == "Google Chrome" and target.startswith("https://chromereleases.googleblog.com/")
+                and title.casefold() == "stable channel update for desktop"):
+            summary = plain(body)
+            explicit = re.findall(r"Google is aware that an exploit for (CVE-\d{4}-\d{4,}) exists in the wild\b",
+                                  summary, re.I)
+            if explicit:
+                row["inWild"] = sorted({key.upper() for key in explicit} & set(ids))
+            versions = re.search(r"Stable channel has been updated to (.{1,190}?)(?: which will|[.]\s|$)",summary,re.I)
+            if versions:
+                row["fixed"] = versions[1].strip()
         if target not in distinct or published > distinct[target]["date"]:
             distinct[target] = row
     if not distinct:

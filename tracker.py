@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 import webbrowser
 import enrichment
 import publishers
+import catalog
 
 
 ROOT = Path(__file__).resolve().parent
@@ -129,7 +130,7 @@ def fetch(name, previous=None, read=download):
         try:
             feed = parse(read(url))
             if previous:
-                if len(feed["rows"]) < len(previous["rows"]) * 0.9:
+                if len(feed["rows"]) < previous.get("projectCount",len(previous["rows"])) * 0.9:
                     raise ValueError("Record count dropped by more than 10%")
                 if feed.get("release", "") < previous.get("release", ""):
                     raise ValueError("Older catalog release")
@@ -170,6 +171,7 @@ def load_cache():
 
 def sync(full=False):
     feeds = load_cache()
+    prior = feeds.copy()
     with ThreadPoolExecutor(max_workers=2) as pool:
         tasks = {name: pool.submit(fetch, name, feeds.get(name)) for name in FEEDS}
         for name, task in tasks.items():
@@ -181,16 +183,17 @@ def sync(full=False):
                 feeds.setdefault(name, {"rows": {}})["error"] = True
     if not any(feeds[key]["rows"] for key in FEEDS):
         raise RuntimeError("No feeds available. Connect to the internet and run --sync again.")
+    # Fetch the advisory window before scoring so new vendor evidence is included.
+    feeds["vendors"] = publishers.refresh(feeds.get("vendors", {}), download)
+    catalog.merge(feeds, prior)
     ids = feeds["zero"]["rows"].keys() | feeds["kev"]["rows"].keys()
     with ThreadPoolExecutor(max_workers=3) as pool:
         tasks = {
-            "vendors": pool.submit(publishers.refresh, feeds.get("vendors", {}), download),
             "nvd": pool.submit(enrichment.refresh_nvd, ids, feeds.get("nvd", {}), download, 50 if full else 3),
             "epss": pool.submit(enrichment.refresh_epss, ids, feeds.get("epss", {}), download),
         }
         for key, job in tasks.items():
             feeds[key] = job.result()
-    feeds["events"] = json.loads((ROOT / "events.json").read_text(encoding="utf-8"))
     available = sum(not v.get("error") for v in feeds["vendors"].values())
     print(f"Publisher sources: {available}/{len(feeds['vendors'])} current", flush=True)
     atomic_write(CACHE, encode(feeds))
