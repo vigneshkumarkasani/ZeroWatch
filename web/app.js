@@ -329,12 +329,15 @@ function openDetail(id) {
      <button class="square" id="copy" title="Copy CVE ID" aria-label="Copy CVE ID">${icon('copy')}</button>
      ${bookmark(id)}<button class="square" id="close" autofocus aria-label="Close details">${icon('close')}</button>
    </div>
-   <div class="detailTags">${z?badge('zero','Zero-day'):''}${k?badge('kev','CISA KEV'):''}</div>
+   <div class="detailTags">${z?badge('zero','Zero-day'):''}${k?badge('kev','CISA KEV'):''}
+     ${z?badge(z.patched?'fixed':'open',z.patched?'Patch released':'Patch date unknown'):''}
+   </div>
    ${vendorName((z||k).vendor)}
    <h2>${escapeText(k?.title || [z.vendor,z.product,z.type].filter(Boolean).join(' · '))}</h2>
    <label class="detailLabel">Review status on this browser
      <select id="setReview">${Object.entries(statuses).map(([key,value])=>`<option value="${key}" ${key===reviewOf(id)?'selected':''}>${value}</option>`).join('')}</select>
    </label>
+   ${z?.patched?`<p class="smallNote">Patch released ${dateText(z.patched)}. Verify the fix on your systems before marking this CVE remediated.</p>`:''}
    ${intelPanel(record)}
    <section class="detailGroup">
      <h3>Remediation</h3>
@@ -469,9 +472,9 @@ function renderSources() {
      <p>The zero-day chart uses patch dates. The KEV chart uses catalog addition dates. All CVEs uses the earlier of those dates when both exist. None measures the first attack. ${undated?`${undated} Project Zero record${undated===1?' has':'s have'} no patch date and ${undated===1?'is':'are'} excluded from the patch chart.`:''}</p>
      <p>Charts summarize the chosen catalog through its check month in UTC. Vendor totals cover all years. Search and filters narrow the table and CSV export only. Your browser stores your watchlist, alerts and review status locally.</p>
      <h2>Updates</h2>
-     <p>${pagesMode?'GitHub Actions refreshes the data four times daily. This tab checks for a new snapshot every 30 minutes. Use the refresh icon to check now.':
-     localMode?'This local app checks sources every six hours while open. Use the refresh icon for an immediate check. Failed checks retain the last valid records.':
-     'This is a portable snapshot. Run Open ZeroWatch.cmd in the project folder for automatic checks every six hours while open. You can also run python tracker.py --sync to update this HTML file, then reload it.'}</p>
+     <p>${pagesMode?'GitHub Actions refreshes the data every 30 minutes, subject to scheduling delays. This tab checks for a new snapshot every 30 minutes. Use the refresh icon to check now.':
+     localMode?'This local app checks sources every 30 minutes while open. Unauthenticated GitHub feeds are checked hourly. Use the refresh icon for an immediate check. Failed checks retain the last valid records.':
+     'This is a portable snapshot. Run Open ZeroWatch.cmd in the project folder for automatic checks every 30 minutes while open. You can also run python tracker.py --sync to update this HTML file, then reload it.'}</p>
      ${pagesMode?external('https://github.com/vigneshkumarkasani/ZeroWatch','ZeroWatch on GitHub'):''}
    </article>`;
 }
@@ -497,10 +500,15 @@ function renderStatus() {
 }
 function showView(change=true) {
  const view = location.hash.slice(1);
+ const linkedId = /^CVE-\d{4}-\d{4,}$/i.test(view) ? view.toUpperCase() : '';
  state.view = Object.hasOwn(views,view) ? view : 'tracker';
  if (change) {
    state.tab = state.view==='watchlist'?'all':feeds.zero.checked?'zero':'kev';
    clearFilters();
+   if (linkedId) {
+     state.tab=feeds.zero.rows[linkedId]?'zero':'all';
+     $('#query').value=linkedId;
+   }
    setFilters(false);
    state.by='date';state.desc=true;
    window.scrollTo(0,0);
@@ -519,6 +527,7 @@ function showView(change=true) {
  renderStatus();
  renderScope();
  if (state.view==='sources') renderSources();
+ if (change && linkedId) openDetail(linkedId);
 }
 let syncing = false;
 async function sync(manual=false) {
@@ -571,7 +580,10 @@ $('#sync').onclick = () => sync(true);
 $('#query').oninput = $('#filterPanel').onchange = () => {state.page=1;renderTable();};
 $('#filters').onclick = () => setFilters($('#filterPanel').hidden);
 $('#drawer').onclose = () => {
- if (!$('#drawer').open) $('#drawer').replaceChildren();
+ if (!$('#drawer').open) {
+   $('#drawer').replaceChildren();
+   if (/^#CVE-\d{4}-\d{4,}$/i.test(location.hash)) history.replaceState(null,'','#tracker');
+ }
 };
 $('#drawer').onclick = e => {
  if (e.target===$('#drawer') && e.clientX<$('#drawer').getBoundingClientRect().left) $('#drawer').close();
@@ -630,10 +642,10 @@ window.addEventListener('storage',event=>{
 /*INTEL*/
 joinFeeds();
 showView();
+const intervalMs = 30*60*1000;
 if (pagesMode) {
- setInterval(()=>sync(),30*60*1000);
+ setInterval(()=>sync(),intervalMs);
 } else if (localMode) {
- const hours = 6*60*60*1000;
- const due = Math.min(...[feeds.zero,feeds.kev].map(f=>Date.parse(f.checked||0)||0))+hours-Date.now();
- setTimeout(()=>{sync();setInterval(()=>sync(),hours);},Math.max(0,Math.min(hours,due)));
+ const due = Math.min(...[feeds.zero,feeds.kev].map(f=>Date.parse(f.checked||0)||0))+intervalMs-Date.now();
+ setTimeout(()=>{sync();setInterval(()=>sync(),intervalMs);},Math.max(0,Math.min(intervalMs,due)));
 }

@@ -27,7 +27,7 @@ Watchlists, alerts, review status and theme live in browser storage. GitHub Page
 - **Alerts** opens from the bell in the header or beside a publisher. Enter one phrase per line. A case-insensitive substring match on any phrase qualifies. Product and vendor names, bulletin headlines, referenced CVE IDs and watched IDs are checked. Saving sets a baseline. Subsequent additions and revisions appear in the inbox. The browser retains 100 messages. A daily change in EPSS alone does not create a message.
 - Alerts run on page load and data refresh. Desktop notifications require browser permission and either the GitHub Pages site or local server. Your browser keeps personal alert settings, watchlists and review decisions out of the public snapshot. No email or chat messages are sent.
 - In **Advisories**, orange CVE links open matched tracker records. Other IDs link to NVD. A notice can reference a CVE without being its primary vendor advisory. The publisher's page remains the authority for affected releases.
-- **Sources** displays feed status, latest report dates and links. Checks use public RSS, Atom, JSON and vendor release indexes. Individual GitHub project feeds use the public [published advisory endpoint](https://docs.github.com/en/rest/security-advisories/repository-advisories), with a one-hour minimum between successful fetches per source to limit API usage.
+- **Sources** displays feed status, latest report dates and links. Checks use public RSS, Atom, JSON and vendor release indexes. Individual GitHub project feeds use the public [published advisory endpoint](https://docs.github.com/en/rest/security-advisories/repository-advisories). The Actions job checks them on each run using its read-only token. Local unauthenticated checks reuse successful GitHub results for one hour to stay within the API quota.
 
 ## What the dates mean
 
@@ -50,7 +50,7 @@ The evidence timeline separates NVD publication, bulletin dates, KEV listing, an
 
 ## GitHub Pages deployment
 
-[Refresh ZeroWatch](.github/workflows/refresh.yml) runs on relevant pushes to main, manual dispatch from main and four times daily at 01:17, 07:17, 13:17 and 19:17 UTC. GitHub may delay scheduled runs. The build job checks the project, restores the last public-data cache, refreshes the feeds and saves the standalone HTML as a three-day Actions artifact. A separate job deploys only `index.html` and `feeds.json` to GitHub Pages. The source tree retains a seed snapshot for local builds.
+[Refresh ZeroWatch](.github/workflows/refresh.yml) runs on relevant pushes to main, manual dispatch from main and every 30 minutes at 17 and 47 minutes past the hour UTC. GitHub may delay scheduled runs. The build job checks the project, restores the last public-data cache, refreshes the feeds and saves the standalone HTML as a three-day Actions artifact. A separate job deploys only `index.html` and `feeds.json` to GitHub Pages. The source tree retains a seed snapshot for local builds.
 
 ## Maintenance
 
@@ -63,7 +63,7 @@ The evidence timeline separates NVD publication, bulletin dates, KEV listing, an
 | `python -m unittest -v` | Run offline parser and cache tests |
 | `python check_ui.py` | Run optional browser checks using Playwright for Python and Chrome |
 
-The local dashboard requests a refresh when the older successful check is six hours old and every six hours thereafter while open. A sleeping computer or suspended browser tab can delay checks. The refresh button requests an immediate update. No system service or scheduled task is installed.
+The local dashboard requests a refresh when the older successful check is 30 minutes old and every 30 minutes thereafter while open. A sleeping computer or suspended browser tab can delay checks. The refresh button requests an immediate update. No system service or scheduled task is installed.
 
 The importer downloads the public Project Zero combined tab as CSV and CISA's JSON feed. It can fall back to [CISA's own mirror](https://github.com/cisagov/kev-data). It sends no watchlist or review data. The local server serves only the dashboard and its refresh endpoint.
 

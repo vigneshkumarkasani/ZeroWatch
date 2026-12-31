@@ -4,6 +4,7 @@ from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
 from html import unescape
 import json
+import os
 from pathlib import Path
 import re
 import time
@@ -150,7 +151,8 @@ def refresh(old, read):
     def fetch(name):
         url = SOURCES[name]
         previous = old.get(name,{})
-        if "api.github.com/" in url and previous.get("checked","") > cutoff and previous.get("url")==url:
+        if ("api.github.com/" in url and not os.getenv("ZEROWATCH_GITHUB_TOKEN")
+                and previous.get("checked","") > cutoff and previous.get("url")==url):
             return previous
         try:
             try:

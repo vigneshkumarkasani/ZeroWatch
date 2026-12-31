@@ -157,6 +157,20 @@ def main():
             page.locator('#sync').click()
         assert snapshot.value.request.method == 'GET'
         page.get_by_text('You have the latest available snapshot.').wait_for()
+        assert page.evaluate('intervalMs') == 1_800_000
+        examples = feeds["zero"]["rows"]
+        for patched in (True, False):
+            cve = next((k for k, r in examples.items() if bool(r["patched"]) == patched), None)
+            if not cve:
+                continue
+            page.goto(hosted + "#" + cve)
+            page.locator('#drawer[open]').wait_for()
+            assert page.locator('#detailTitle').inner_text() == cve
+            label = 'Patch released' if patched else 'Patch date unknown'
+            assert label in page.locator('.detailTags').inner_text()
+            assert page.locator('#setReview').input_value() == 'open'
+            page.keyboard.press('Escape')
+            page.wait_for_url(hosted+'#tracker')
         page.locator('nav [data-view=sources]').click()
         page.get_by_text('GitHub Actions refreshes', exact=False).wait_for()
         page.locator('nav [data-view=tracker]').click()
@@ -171,6 +185,7 @@ def main():
             try:
                 with patch.object(tracker, 'sync', return_value=feeds) as mock_sync:
                     page.goto('http://' + server.host + '/')
+                    assert page.evaluate('intervalMs') == 1_800_000
                     with page.expect_response('**/sync') as response:
                         page.locator('#sync').click()
                     assert response.value.status == 200 and mock_sync.called

@@ -108,6 +108,11 @@ def parse_kev(raw):
 
 def download(url):
     request = urllib.request.Request(url, headers={"User-Agent": "ZeroWatch/1.0 (local advisory viewer)"})
+    # Use the job's read-only quota exclusively for registered public GitHub feeds.
+    # Never carry the authorization header across a redirect.
+    token = os.environ.get("ZEROWATCH_GITHUB_TOKEN")
+    if token and url in publishers.SOURCES.values() and url.startswith("https://api.github.com/repos/"):
+        request.add_unredirected_header("Authorization", "Bearer " + token)
     with urllib.request.urlopen(request, timeout=22) as response:
         if urlsplit(response.url).scheme != "https":
             raise ValueError("Insecure redirect")

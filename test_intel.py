@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import enrichment as en
 import publishers as pub
+import tracker
 
 
 ID = 'CVE-2026-12345'
@@ -12,6 +13,29 @@ URL = 'https://example.org/advisories'
 
 
 class AdvisoryTests(unittest.TestCase):
+    def test_actions_token_only_on_registered_github_urls(self):
+        github = next(url for url in pub.SOURCES.values() if url.startswith('https://api.github.com/'))
+        with patch.dict('os.environ', {'ZEROWATCH_GITHUB_TOKEN':'fake-token'}), \
+                patch('urllib.request.urlopen') as read:
+            for url in (github, 'https://api.github.com/other', URL):
+                read.return_value.__enter__.return_value.url = url
+                read.return_value.__enter__.return_value.read.return_value = b'[]'
+                tracker.download(url)
+                request = read.call_args.args[0]
+                self.assertNotIn('Authorization', request.headers)
+                self.assertEqual('Authorization' in request.unredirected_hdrs, url == github)
+
+    def test_authenticated_runner_checks_project_feeds_each_run(self):
+        url = 'https://api.github.com/repos/org/example/security-advisories'
+        previous = {'Example':dict(url=url, checked=en.now(), items=[])}
+        with patch.object(pub,'SOURCES',{'Example':url}), patch.object(pub,'parse', return_value=[]):
+            with patch.dict('os.environ',{'ZEROWATCH_GITHUB_TOKEN':''}):
+                pub.refresh(previous, lambda _:self.fail('Repeat anonymous fetch'))
+            with patch.dict('os.environ',{'ZEROWATCH_GITHUB_TOKEN':'fake-token'}):
+                calls = []
+                pub.refresh(previous, lambda u:calls.append(u))
+                self.assertEqual(calls,[url])
+
     def test_atom_dates_dedupe_and_links(self):
         sample = b"""<feed xmlns="http://www.w3.org/2005/Atom">
           <entry><title>Update</title><link href="/notice"/><updated>2026-01-03</updated>
