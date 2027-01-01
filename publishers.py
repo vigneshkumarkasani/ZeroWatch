@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
 from html import unescape
+from http.client import IncompleteRead
 import json
 import os
 from pathlib import Path
@@ -169,6 +170,20 @@ def parse(name, url, raw):
     return sorted(distinct.values(),key=lambda r:r["date"],reverse=True)[:KEEP]
 
 
+def read_advisory(url, read):
+    """Allow a transient reset to clear without retrying permanent HTTP errors."""
+    for delay in (1.5, 5):
+        try:
+            return read(url)
+        except (URLError, TimeoutError, ConnectionError, IncompleteRead) as exc:
+            if isinstance(exc, HTTPError):
+                if exc.code not in (502, 503, 504):
+                    raise
+                exc.close()
+            time.sleep(delay)
+    return read(url)
+
+
 def refresh(old, read):
     cutoff = (datetime.now(timezone.utc)-timedelta(hours=1)).isoformat()
     def fetch(name):
@@ -178,13 +193,7 @@ def refresh(old, read):
                 and previous.get("checked","") > cutoff and previous.get("url")==url):
             return previous
         try:
-            try:
-                raw = read(url)
-            except (URLError, TimeoutError) as exc:
-                if isinstance(exc,HTTPError) and exc.code not in (502,503,504):
-                    raise
-                time.sleep(1.5)
-                raw = read(url)
+            raw = read_advisory(url, read)
             items = parse(name,url,raw)
             return {"url":url,"checked":now(),"items":items}
         except Exception as err:

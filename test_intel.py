@@ -1,7 +1,7 @@
 import gzip
 import json
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import enrichment as en
 import publishers as pub
@@ -13,6 +13,22 @@ URL = 'https://example.org/advisories'
 
 
 class AdvisoryTests(unittest.TestCase):
+    def test_recover_after_transient_feed_resets(self):
+        read = Mock(side_effect=[pub.URLError(ConnectionResetError()), ConnectionResetError(), b'feed'])
+        with patch.object(pub.time, 'sleep') as wait:
+            self.assertEqual(pub.read_advisory(URL, read), b'feed')
+            self.assertEqual(read.call_count, 3)
+            self.assertEqual(wait.call_count, 2)
+
+    def test_bound_retries_and_respect_http_errors(self):
+        with patch.object(pub.time, 'sleep'):
+            for code, attempts in ((403, 1), (404, 1), (429, 1), (503, 3)):
+                with pub.HTTPError(URL, code, 'test', {}, None) as error:
+                    read = Mock(side_effect=error)
+                    with self.assertRaises(pub.HTTPError):
+                        pub.read_advisory(URL, read)
+                self.assertEqual(read.call_count, attempts)
+
     def test_actions_token_only_on_registered_github_urls(self):
         github = next(url for url in pub.SOURCES.values() if url.startswith('https://api.github.com/'))
         with patch.dict('os.environ', {'ZEROWATCH_GITHUB_TOKEN':'fake-token'}), \
