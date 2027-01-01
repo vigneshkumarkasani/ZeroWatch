@@ -1,6 +1,6 @@
 {
   "digest": "2027-01-01",
-  "generation": "2027-01-01T19:32:10+00:00",
+  "generation": "2027-01-01T20:02:13+00:00",
   "kev": [
     "CVE-2002-0367",
     "CVE-2004-0210",
@@ -2873,6 +2873,7 @@
     "710c00e51c47ec903f95d389",
     "71383c44abf62e4bc081a8d2",
     "71744613ae4ca312a2d6e15d",
+    "719f5f7fd3c97e89f50c97ae",
     "71abeefad219d63c7bfcd61c",
     "71bafd4a08da3a6215ba4aa8",
     "71ced8a497f9d84de20eaf86",
@@ -3352,7 +3353,6 @@
     "a53a5897319bfe1a50a30b32",
     "a53dfa894811c4201933f76d",
     "a54108e598dabddd3f4c4c81",
-    "a59987d2cbf2dcf5b1c9d9d6",
     "a5a0f8bd80ee15910c8ed677",
     "a5c587c0a714f614fd7af4a6",
     "a653c6cbd0d6448dafaeaa5f",
