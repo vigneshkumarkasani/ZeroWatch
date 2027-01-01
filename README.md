@@ -4,7 +4,7 @@ ZeroWatch combines public zero-day reports, CISA remediation information, NVD pu
 
 **[Open ZeroWatch](https://vigneshkumarkasani.github.io/ZeroWatch/)** · [View refresh runs](https://github.com/vigneshkumarkasani/ZeroWatch/actions/workflows/refresh.yml)
 
-The public site opens with the most recently deployed snapshot and checks for a new one every 30 minutes while open. The refresh button checks the published snapshot immediately. For a portable copy, open a completed workflow run, download the ZeroWatch artifact, extract it and open `ZeroWatch.html`.
+The public site opens with the deployed snapshot. When the older core check reaches 30 minutes, the tab checks for new data and retries every three minutes while an update is late. The refresh button checks immediately. For a portable copy, download the ZeroWatch artifact from a completed workflow run, extract it and open `ZeroWatch.html`.
 
 ## Open the tracker
 
@@ -73,7 +73,9 @@ The evidence timeline separates NVD publication, bulletin dates, KEV listing, an
 
 ## GitHub Pages deployment
 
-[Refresh ZeroWatch](.github/workflows/refresh.yml) runs on relevant pushes to main, manual dispatch from main and every 30 minutes at 17 and 47 minutes past the hour UTC. GitHub may delay scheduled runs. The build job checks the project, restores the last public-data cache, refreshes the feeds and saves the standalone HTML as a three-day Actions artifact. A separate job deploys the dashboard, public data and install assets to GitHub Pages. A [separate backup check](https://github.com/vigneshkumarkasani/ZeroWatch/actions/workflows/zerowatch-backup.yml) runs after each refresh and at 5 and 35 minutes past the hour UTC. It copies the latest data to the `zerowatch-live` branch and rebuilds it when the newest core check is about 30 minutes old. The dashboard warns after 45 minutes. Either scheduler can be delayed. The source tree retains a seed snapshot for local builds.
+On the live site, cron-job.org requests [Refresh ZeroWatch](.github/workflows/refresh.yml) on `main` at minutes 00 and 30 of each hour. This external job is separate from the repository. GitHub Actions also schedules the workflow at minutes 17 and 47 UTC and runs it on relevant pushes or manual dispatch. Either service can be delayed. The build checks the project, restores cached data, refreshes the feeds and saves the standalone HTML as a three-day Actions artifact. A separate job deploys the site to GitHub Pages.
+
+The [backup check](.github/workflows/zerowatch-backup.yml) runs after each refresh and at minutes 05 and 35 UTC. It allows time for Pages to serve the new files before copying data to `zerowatch-live`. It rebuilds the mirror if publication is delayed or the core data is about 30 minutes old. The dashboard warns after 45 minutes. Compare the check times on [Pages](https://vigneshkumarkasani.github.io/ZeroWatch/status.json) and the [mirror](https://raw.githubusercontent.com/vigneshkumarkasani/ZeroWatch/zerowatch-live/status.json) to verify freshness. The source tree retains a seed snapshot for local builds.
 
 ## Maintenance
 

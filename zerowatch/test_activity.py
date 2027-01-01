@@ -2,6 +2,7 @@ import copy
 from datetime import datetime
 import json
 import unittest
+from unittest.mock import patch
 import backup
 import notify
 
@@ -90,4 +91,27 @@ class ActivityTests(unittest.TestCase):
             return dict(self.data,schema=2,checked={'zero':'2026-01-01','kev':'2026-01-01'},
                         vendors={'Test':{}})
         self.assertEqual(backup.newest(choices,get)['schema'],2)
+
+    def test_delayed_pages_publication(self):
+        old = [(900,backup.SITE),(900,backup.MIRROR)]
+        fresh = [(1100,backup.SITE),(900,backup.MIRROR)]
+        with patch.object(backup,'candidates',side_effect=[old, fresh]) as probe, \
+             patch.object(backup.time,'sleep') as sleep:
+            self.assertEqual(backup.after_publish(1000), fresh)
+            self.assertEqual(probe.call_count, 2)
+            sleep.assert_called_once()
+        with patch.object(backup,'candidates',return_value=old), patch.object(backup.time,'sleep') as sleep:
+            self.assertEqual(backup.after_publish(0), old)
+            sleep.assert_not_called()
+            self.assertEqual(backup.after_publish(1000), old)
+            self.assertEqual(sleep.call_count, 3)
+
+    def test_choose_by_data_timestamp_when_manifest_is_ahead(self):
+        def snapshot(day):
+            iso = f'2026-01-{day:02d}T00:00:00+00:00'
+            return dict(self.data,schema=2,checked={'zero':iso,'kev':iso},vendors={'Test':{}})
+        feeds = {backup.SITE:snapshot(1), backup.MIRROR:snapshot(2)}
+        options = [(backup.stamp(snapshot(3)),backup.SITE),
+                   (backup.stamp(snapshot(2)),backup.MIRROR)]
+        self.assertIs(backup.newest(options,lambda base,*args: feeds[base]), feeds[backup.MIRROR])
 

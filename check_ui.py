@@ -1,5 +1,6 @@
 """Optional end-to-end checks. Requires Playwright for Python and Chrome."""
 import csv
+from datetime import datetime, timedelta, timezone
 import io
 from pathlib import Path
 from threading import Thread
@@ -20,12 +21,29 @@ def check(page, feeds):
     assert q('#tabs [data-tab=kev] .count').inner_text() == f"{len(kev):,}"
     assert q('#query').bounding_box()['width'] > 140
     assert q('#records .i-search').bounding_box()['width'] <= 20
-    for width in (1440, 1024, 960, 820, 720, 390, 350):
+    for width in (1440, 1280, 1141, 1024, 960, 820, 721, 720, 390, 350, 320, 288):
         page.set_viewport_size({'width': width, 'height': 900})
         page.wait_for_timeout(80)
         assert page.evaluate('document.documentElement.scrollWidth') <= width, width
-        if width in (1440,390):
+        assert q('nav').evaluate('e => e.scrollHeight <= e.clientHeight'), width
+        assert q('#tabs button').evaluate_all('buttons => buttons.every(b => b.scrollWidth <= b.clientWidth + 1)'), width
+        assert q('#export .i-download').bounding_box()['width'] >= 19
+        assert q('#export').evaluate('b => b.scrollWidth <= b.clientWidth'), width
+        if width in (1440,390,320):
             page.screenshot(path=f'.checks/{width}.png')
+    # The icon and label must activate the same download, including every page.
+    q('[data-sort="id"]').click()
+    assert q('th[aria-sort="ascending"] .i-up').count() == 1
+    with page.expect_download() as download:
+        q('#export').click(position={'x': 18, 'y': 21})
+    content = download.value.path().read_text(encoding='utf-8-sig')
+    exported = list(csv.DictReader(io.StringIO(content)))
+    assert [r['CVE'] for r in exported] == sorted(zero, key=lambda k: tuple(map(int, k.split('-')[1:])))
+    assert all(r['Evidence link'] for r in exported if zero[r['CVE']].get('row'))
+    assert '???' not in {r['Vulnerability type'] for r in exported}
+    assert f'{len(zero):,} CVEs' in q('#toast').inner_text()
+    q('[data-sort="id"]').click()
+    assert q('th[aria-sort="descending"] .i-down').count() == 1
     page.set_viewport_size({'width': 1280, 'height': 900})
     q('[data-sort="cvss"]').click()
     assert q('th[aria-sort="descending"]').inner_text() == 'CVSS'
@@ -154,6 +172,35 @@ def check(page, feeds):
     assert q('#empty').is_visible() and q('#export').is_disabled()
 
 
+def check_publish_lag(page, hosted, feeds):
+    """Model a stale data response behind an already updated status file."""
+    assert page.evaluate('[0, 29, 31].map(age => snapshotDelay(0, age * 60000))') == [1800000, 60000, 180000]
+    mirror = 'https://raw.githubusercontent.com/vigneshkumarkasani/ZeroWatch/zerowatch-live/'
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    def version(minutes):
+        return {k: (now - timedelta(minutes=minutes)).isoformat() for k in ('zero','kev')}
+    def snapshot(minutes):
+        return {**feeds, **{k: {**feeds[k], 'checked': v} for k, v in version(minutes).items()}}
+    page.route(hosted + 'status.json', lambda r: r.fulfill(json={'schema':2, 'checked':version(0)}))
+    page.route(hosted + 'feeds.json', lambda r: r.fulfill(json=snapshot(40)))
+    page.route(mirror + 'status.json', lambda r: r.fulfill(json={'schema':2, 'checked':version(2)}))
+    page.route(mirror + 'feeds.json', lambda r: r.fulfill(json=snapshot(2)))
+    page.locator('#sync').click()
+    page.wait_for_function('() => !syncing && feeds.backup === true', timeout=6000)
+    assert page.evaluate('feeds.zero.checked') == version(2)['zero']
+    page.route(mirror + 'feeds.json', lambda r: r.fulfill(json=snapshot(30)))
+    page.locator('#sync').click()
+    page.get_by_text('The published data is older.', exact=False).wait_for(timeout=5000)
+    assert page.evaluate('feeds.kev.checked') == version(2)['kev']
+    page.route(hosted + 'feeds.json', lambda r: r.fulfill(json={**snapshot(0), 'zero': {'rows':{}}}))
+    page.route(mirror + 'feeds.json', lambda r: r.fulfill(json=snapshot(1)))
+    page.locator('#sync').click()
+    page.wait_for_function("expected => !syncing && feeds.zero.checked === expected",
+                           arg=version(1)['zero'], timeout=6000)
+    assert page.locator('#rows tr').count() > 0
+    page.unroute(mirror + 'feeds.json')
+
+
 def main():
     Path('.checks').mkdir(exist_ok=True)
     feeds = tracker.load_cache()
@@ -196,6 +243,7 @@ def main():
         page.locator('nav [data-view=sources]').click()
         page.get_by_text('The main and backup snapshots', exact=False).wait_for()
         page.locator('nav [data-view=tracker]').click()
+        check_publish_lag(page, hosted, feeds)
         page.route(hosted + 'feeds.json', lambda route: route.fulfill(status=503))
         page.locator('#sync').click()
         page.get_by_text('Could not load the published update.', exact=False).wait_for()

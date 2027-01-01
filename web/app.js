@@ -18,13 +18,13 @@ const symbols = {
  bookmark:'M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z',
  database:'M3 6v12c0 4 18 4 18 0V6M3 6c0-4 18-4 18 0S3 10 3 6ZM3 12c0 4 18 4 18 0',
  refresh:'M20 4v6h-6M4 20v-6h6M20 10a8 8 0 0 0-15-2m-1 6a8 8 0 0 0 15 2',
- download:'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
+ download:'M12 3V15 M6 9L12 15L18 9 M3 15V19Q3 21 5 21H19Q21 21 21 19V15',
  sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M18.4 18.4 20 20M4 20l1.6-1.6M18.4 5.6 20 4',
  moon:'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z',
  filter:'M3 7h3m4 0h11M3 17h10m4 0h4M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0m7 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
  search:'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM16 16l5 5',
  arrow:'M5 19 19 5M6 5h13v13', right:'m9 5 7 7-7 7', left:'m15 5-7 7 7 7',
- down:'M12 4v16m-6-6 6 6 6-6', up:'M12 20V4m-6 6 6-6 6 6',
+ down:'M12 4V20 M5 13L12 20L19 13', up:'M12 20V4 M5 11L12 4L19 11',
  close:'m6 6 12 12M6 18 18 6', copy:'M9 9h12v12H9zM5 15H3V3h12v2',
  check:'m5 12 4 4 10-10'
 };
@@ -83,6 +83,8 @@ const onlineMode = localMode || pagesMode;
 const sheet = 'https://docs.google.com/spreadsheets/d/1lkNJ0uQwbeC1ZTRrxdtuPLCIl7mlUreoKfSIgajnSyY/edit#gid=1190662839';
 const catalog = 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog';
 const pageSize = 15;
+const compareIds = new Intl.Collator('en', {numeric:true}).compare;
+const cveCount = n => `${fmt(n)} CVE${n===1?'':'s'}`;
 const state = {view:'tracker',tab:'zero',months:12,page:1,by:'date',desc:true};
 const reviewOf = id => Object.hasOwn(statuses,reviews[id]) ? reviews[id] : 'open';
 let feeds = JSON.parse($('#dataset').textContent);
@@ -167,6 +169,7 @@ function filterRecords() {
  const field = row => state.by==='review' ? statuses[reviewOf(row.id)] : row[state.by];
  matches.sort((a,b)=>{
    const x = field(a), y = field(b);
+   if (state.by==='id') return (state.desc?-1:1)*compareIds(x,y);
    if (['epss','cvss'].includes(state.by)) {
      if (x==null || y==null) return Number(x==null)-Number(y==null);
      return (state.desc?-1:1)*(x-y);
@@ -199,7 +202,9 @@ function prepareChart() {
  const total = chartBuckets.reduce((n,b)=>n+b.value,0);
  const label = {zero:'patches recorded',kev:'KEV additions',all:'CVEs by earliest source date'}[state.tab];
  const when = state.months ? `in the last ${state.months} months` : 'across all years';
- $('#summary').innerHTML = `<b>${fmt(total)}</b> ${label} ${when}`;
+ const undated = state.months ? 0 : selected.filter(r=>!r.date).length;
+ $('#summary').innerHTML = `<b>${fmt(total)}</b> ${label} ${when}` +
+   (undated ? ` · ${fmt(undated)} without a ${state.tab==='zero'?'patch ':''}date` : '');
  drawChart();
 }
 function drawChart() {
@@ -271,7 +276,9 @@ function renderTable() {
    return `<th scope="col" ${active?`aria-sort="${state.desc?'descending':'ascending'}"`:''}>${by?
      `<button data-sort="${by}">${label}${active?icon(state.desc?'down':'up'):''}</button>`:label}</th>`;
  }).join('')+'<th aria-label="Details"></th></tr>';
- $('#export').disabled = !matches.length;
+ const download = $('#export');
+ download.disabled = !matches.length;
+ download.title = matches.length ? `Download ${cveCount(matches.length)} as CSV across all pages` : 'No matching CVEs to export';
  const pages = Math.max(1,Math.ceil(matches.length/pageSize));
  state.page = Math.min(pages,Math.max(state.page,1));
  const start = (state.page-1)*pageSize, end = Math.min(start+pageSize,matches.length);
@@ -297,7 +304,7 @@ function renderTable() {
       `${icon('search')}<h2>No matching CVEs</h2><p>Try another catalog or change the filters.</p><button class="textButton reset">Reset filters</button>`;
  }
  $('.pagination').hidden = !matches.length;
- $('#pageinfo').textContent = `${fmt(start+1)}–${fmt(end)} of ${fmt(matches.length)} CVEs`;
+ $('#pageinfo').textContent = matches.length ? `${fmt(start+1)}–${fmt(end)} of ${cveCount(matches.length)}` : '0 CVEs';
  const first = Math.max(1,Math.min(state.page-2,pages-4));
  $('#pages').innerHTML = `<button aria-label="Previous page" data-page="${state.page-1}" ${state.page===1?'disabled':''}>${icon('left')}</button>`+
    Array.from({length:Math.min(pages,5)},(_,i)=>`<button data-page="${first+i}" ${state.page===first+i?'aria-current="page"':''}>${first+i}</button>`).join('')+
@@ -426,27 +433,40 @@ function csvCell(value) {
  return '"'+text.replaceAll('"','""')+'"';
 }
 function exportCsv() {
+ if (!matches.length) return;
  const rows = [['CVE','Vendor','Product','Project Zero listed','Vulnerability type','Patch date',
    'CISA KEV listed','KEV added','CISA due date','Ransomware use','CISA required action','Vendor advisory',
    'Review status','Watchlist','CVE record','Project Zero checked UTC','CISA checked UTC',
    'NVD publication','CVSS','CVSS version','CVSS source','EPSS probability','EPSS percentile','EPSS date','Vendor notices','Timeline','Zero-day','Evidence link','Fixed versions','Patch guidance']];
- for (const {id,vendor,product,zero,kev} of matches) {
+ for (const {id,vendor,product,zero,kev,kind} of matches) {
    const nvd = feeds.nvd?.rows?.[id], scores=feeds.epss?.rows?.[id];
-   rows.push([id,vendor,product,zero?.row?'Yes':'No',zero?.type,zero?.patched,kev?'Yes':'No',kev?.added,kev?.due,
+   const evidence = zero?.proof || (zero?.row ? sheet+'&range=A'+zero.row : '');
+   rows.push([id,vendor,product,zero?.row?'Yes':'No',zero?kind:'',zero?.patched,kev?'Yes':'No',kev?.added,kev?.due,
      kev?.ransomware?'Known':'Unknown',kev?.action,zero?.advisory,statuses[reviewOf(id)],watch.has(id)?'Yes':'No',
      'https://www.cve.org/CVERecord?id='+id,feeds.zero.checked,feeds.kev.checked,
      nvd?.published,nvd?.score,nvd?.version,nvd?.authority,scores?.[0],scores?.[1],scores?feeds.epss.date:'',
      (noticeIndex.get(id)||[]).map(a=>a.link).join(' '),
-     historyFor({id,zero,kev}).map(x=>(x.approx||x.date)+' '+x.name).join(' | '),zero?'Yes':'No',zero?.proof,zero?.fixed,zero?.patchSource]);
+     historyFor({id,zero,kev}).map(x=>(x.approx||x.date)+' '+x.name).join(' | '),zero?'Yes':'No',evidence,zero?.fixed,zero?.patchSource]);
  }
  const text = rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
  const a = document.createElement('a');
  a.href = URL.createObjectURL(new Blob(['\ufeff',text],{type:'text/csv;charset=utf-8'}));
  a.download = `ZeroWatch-${state.view}-${state.tab}-${new Date().toISOString().slice(0,10)}.csv`;
- a.click();
- setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ a.hidden = true;
+ document.body.append(a);
+ try {
+   a.click();
+   notify(`CSV prepared for ${cveCount(matches.length)}.`);
+ } finally {
+   a.remove();
+   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+ }
 }
-const isOld = feed => !feed.checked || Date.now()-Date.parse(feed.checked) > ([feeds.zero,feeds.kev].includes(feed) ? 45*60000 : 86400000);
+function isOld(feed) {
+ const checked = Date.parse(feed?.checked);
+ const limit = [feeds.zero,feeds.kev].includes(feed) ? 45*60000 : feed===feeds.nvd ? 8*86400000 : 86400000;
+ return !Number.isFinite(checked) || Date.now()-checked>limit;
+}
 function sourcePanel(key) {
  const feed = feeds[key], zero = key==='zero';
  const count = Object.keys(feed.rows).length;
@@ -478,7 +498,7 @@ function renderSources() {
      <p>The zero-day chart uses patch dates. The KEV chart uses catalog addition dates. All CVEs uses the earlier of those dates when both exist. None measures the first attack. ${undated?`${undated} zero-day record${undated===1?' has':'s have'} no patch date and ${undated===1?'is':'are'} excluded from the patch chart.`:''}</p>
      <p>Charts summarize the chosen catalog through its check month in UTC. Vendor totals cover all years. Search and filters narrow the table and CSV export only. Your browser stores your watchlist, alerts and review status locally.</p>
      <h2>Updates</h2>
-     <p>${pagesMode?'The main and backup snapshots target 30-minute checks. Delays are possible. Core feeds are marked overdue after 45 minutes. This tab checks for a new snapshot every 30 minutes. Use the refresh icon to check now.':
+     <p>${pagesMode?'The main and backup snapshots target 30-minute checks. This tab checks again when the data reaches 30 minutes old and retries every three minutes while an update is late. Core feeds are marked overdue after 45 minutes. Use the refresh icon to check now.':
      localMode?'This local app checks sources every 30 minutes while open. Unauthenticated GitHub feeds are checked hourly. Use the refresh icon for an immediate check. Failed checks retain the last valid records.':
      'This is a portable snapshot. Run Open ZeroWatch.cmd in the project folder for automatic checks every 30 minutes while open. You can also run python tracker.py --sync to update this HTML file, then reload it.'}</p>
      ${pagesMode?external('https://github.com/vigneshkumarkasani/ZeroWatch','ZeroWatch on GitHub'):''}
@@ -487,7 +507,7 @@ function renderSources() {
 function renderStatus() {
  const all = feedHealth();
  const failed = all.some(f=>f.error);
- const stale = all.some(f=>f===feeds.nvd ? (!f.checked || Date.now()-Date.parse(f.checked)>8*86400000) : isOld(f));
+ const stale = all.some(isOld);
  const checked = [feeds.zero,feeds.kev].map(f=>f.checked).filter(Boolean).sort()[0];
  const status = $('#status');
  const offline = pagesMode && !navigator.onLine;
@@ -529,7 +549,7 @@ function showView(change=true) {
  document.title = views[state.view]+' · ZeroWatch';
  $('#dashboard').hidden = $('#export').hidden = ['sources','advisories','analytics'].includes(state.view);
  $('#analytics').hidden = state.view!=='analytics';
- if (state.view==='analytics') showAnalytics();
+ if (state.view==='analytics') showAnalytics(change);
  $('#advisories').hidden = state.view!=='advisories';
  if (state.view==='advisories') showNotices(change);
  $('#sources').hidden = state.view!=='sources';
@@ -539,29 +559,51 @@ function showView(change=true) {
  if (change && linkedId) openDetail(linkedId);
 }
 const mirror = 'https://raw.githubusercontent.com/vigneshkumarkasani/ZeroWatch/zerowatch-live/';
+function snapshotTime(snapshot) {
+ const dates = ['zero','kev'].map(key=>Date.parse(snapshot.checked?.[key] ?? snapshot[key]?.checked));
+ return dates.every(t=>Number.isFinite(t) && t<=Date.now()+300000) ? Math.min(...dates) : 0;
+}
 async function publishedSnapshot() {
  const get = path=>fetch(path,{cache:'no-cache',credentials:'omit',signal:AbortSignal.timeout(18000)});
  const options=await Promise.allSettled(['./',mirror].map(async base=>{
    const res=await get(base+'status.json');
    if (!res.ok) throw Error();
    const m=await res.json();
-   if (m.schema!==2 || !m.checked?.zero || !m.checked?.kev) throw Error();
-   return {base,date:Math.min(Date.parse(m.checked.zero), Date.parse(m.checked.kev))};
+   const date=snapshotTime(m);
+   if (m.schema!==2 || !date) throw Error();
+   return {base,date};
  }));
  const sites=options.filter(r=>r.status==='fulfilled').map(r=>r.value).sort((a,b)=>b.date-a.date);
+ // A CDN may serve the new status file before the corresponding data reaches it.
+ const advertised = sites[0]?.date || 0;
+ let best, bestDate=0;
  for (const base of new Set([...sites.map(s=>s.base),'./',mirror])) {
    try {
      const res=await get(base+'feeds.json');
      if (!res.ok) continue;
      const next=await res.json();
-     if (next.schema!==2 || !next.zero?.rows || !next.kev?.rows || !next.vendors) continue;
-     if (base===mirror) next.backup=true;
-     return {ok:true,json:async()=>next};
+     const date=snapshotTime(next);
+     if (next.schema!==2 || date<=bestDate || !Object.keys(next.zero?.rows||{}).length ||
+        !Object.keys(next.kev?.rows||{}).length || !next.vendors ||
+        !Object.values(next.vendors).every(v=>Array.isArray(v.items))) continue;
+     best=next;
+     bestDate=date;
+     if (base===mirror) best.backup=true;
+     if (advertised && date>=advertised) break;
    } catch { /* Try the other independently published snapshot. */ }
  }
- return {ok:false};
+ return best ? {ok:true,json:async()=>best} : {ok:false};
 }
-let syncing = false;
+let syncing = false, pagesTimer;
+const intervalMs = 30*60*1000;
+function snapshotDelay(checked, now) {
+ const remaining = checked + intervalMs - now;
+ return remaining>0 ? Math.min(remaining,intervalMs) : 3*60000;
+}
+function scheduleSnapshotCheck() {
+ clearTimeout(pagesTimer);
+ pagesTimer = setTimeout(()=>sync(),snapshotDelay(snapshotTime(feeds), Date.now()));
+}
 async function sync(manual=false) {
  if (syncing || !onlineMode) return;
  syncing = $('#sync').disabled = true;
@@ -573,10 +615,11 @@ async function sync(manual=false) {
    const updated = await res.json();
    if (pagesMode) {
      if (!updated?.zero?.rows || !updated?.kev?.rows || !updated?.vendors) throw new Error('Incomplete snapshot. Keeping the previous data.');
-     const latest = f => [f.zero.checked,f.kev.checked].filter(Boolean).sort()[0];
-     if (latest(updated) < latest(feeds) || JSON.stringify(updated)===JSON.stringify(feeds)) {
+     const older = snapshotTime(updated)<snapshotTime(feeds);
+     if (older || JSON.stringify(updated)===JSON.stringify(feeds)) {
        renderStatus();
-       if (manual) notify(navigator.onLine?'You have the latest available snapshot.':'Offline. Showing saved data.');
+       if (manual) notify(!navigator.onLine?'Offline. Showing saved data.':
+         older?'The published data is older. Keeping the newer records in this tab.':'You have the latest available snapshot.');
        return;
      }
    }
@@ -596,6 +639,7 @@ async function sync(manual=false) {
      err instanceof TypeError ? 'Could not reach the local server. Showing the last loaded records.' : err.message;
  } finally {
    syncing = $('#sync').disabled = false;
+   if (pagesMode) scheduleSnapshotCheck();
  }
 }
 function setFilters(show) {
@@ -674,14 +718,13 @@ window.addEventListener('storage',event=>{
 /*INTEL*/
 joinFeeds();
 showView();
-const intervalMs = 30*60*1000;
 if (pagesMode) {
- if (Date.now()-Date.parse(feeds.generated||feeds.zero.checked)>intervalMs || feedHealth().some(f=>f.error)) sync();
+ if (Date.now()-snapshotTime(feeds)>=intervalMs || feedHealth().some(f=>f.error)) sync();
+ else scheduleSnapshotCheck();
  document.addEventListener('visibilitychange',()=>{
-   if (!document.hidden && Date.now()-Date.parse(feeds.generated||feeds.zero.checked)>intervalMs) sync();
+   if (!document.hidden && Date.now()-snapshotTime(feeds)>=intervalMs) sync();
  });
  setInterval(renderStatus,60000);
- setInterval(()=>sync(),intervalMs);
 } else if (localMode) {
  const due = Math.min(...[feeds.zero,feeds.kev].map(f=>Date.parse(f.checked||0)||0))+intervalMs-Date.now();
  setTimeout(()=>{sync();setInterval(()=>sync(),intervalMs);},Math.max(0,Math.min(intervalMs,due)));

@@ -11,7 +11,7 @@ MIRROR = "https://raw.githubusercontent.com/vigneshkumarkasani/ZeroWatch/zerowat
 
 
 def read(base, name, limit):
-    url = base+name+'?at='+str(int(time.time()//60))
+    url = base+name+'?at='+str(int(time.time()))
     with urlopen(Request(url, headers={"User-Agent":"ZeroWatch-refresh/2"}),timeout=18) as response:
         data = response.read(limit+1)
         if len(data)>limit:
@@ -40,14 +40,21 @@ def candidates(get=read):
 
 def newest(options, get=read):
     order = list(dict.fromkeys([base for _,base in options]+[SITE,MIRROR]))
+    best = None
+    advertised = max((ts for ts, _ in options), default=0)
     for base in order:
         try:
             snapshot = get(base,"feeds.json",12000000)
             if (snapshot["zero"]["rows"] and snapshot["kev"]["rows"] and snapshot["vendors"]
                     and stamp(snapshot) <= time.time()+300):
-                return snapshot
+                if best is None or stamp(snapshot) > stamp(best):
+                    best = snapshot
+                if len(options) == 2 and stamp(best) >= advertised:
+                    break
         except (ValueError,KeyError,TypeError,OSError):
             continue
+    if best is not None:
+        return best
     raise RuntimeError("No usable published snapshot")
 
 
@@ -55,28 +62,53 @@ def due(options, now):
     return not any(base==MIRROR for _,base in options) or now-options[0][0] >= 29*60
 
 
-def main():
+def deployment_start():
+    if os.getenv("GITHUB_EVENT_NAME") != "workflow_run":
+        return 0
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+    run = event["workflow_run"]
+    if run.get("conclusion") != "success" or not run.get("run_started_at"):
+        return 0
+    return datetime.fromisoformat(run["run_started_at"].replace("Z", "+00:00")).timestamp()
+
+
+def after_publish(started):
+    """Pages can acknowledge the deploy while the previous manifest is still served."""
     options = candidates()
+    for delay in (8, 20, 30):
+        if not started or (options and options[0][0] >= started):
+            break
+        print("Waiting for the published check timestamps", delay, "seconds")
+        time.sleep(delay)
+        options = candidates()
+    return options
+
+
+def main():
+    started = deployment_start()
+    options = after_publish(started)
     now = time.time()
-    refresh = due(options,now) or os.getenv("FORCE")=="true"
+    latest = options[0][0] if options else 0
+    refresh = due(options,now) or latest < started or os.getenv("FORCE")=="true"
     # Keep a single subscribable mirror URL fresh even when the primary is healthy.
     copy = bool(not refresh and options and options[0][1]==SITE and now-options[0][0]<900
                 and all(t<options[0][0] for t,base in options if base==MIRROR))
-    print("Latest core check",datetime.fromtimestamp(options[0][0], timezone.utc) if options else "unavailable")
-    print("Refresh sources", refresh, "Copy latest primary", copy)
-    with open(os.environ["GITHUB_OUTPUT"],"a") as out:
-        print("refresh="+str(refresh or copy).lower(),file=out)
-        print("copy="+str(copy).lower(),file=out)
+    print("Latest core check",datetime.fromtimestamp(latest, timezone.utc) if latest else "unavailable")
     if refresh or copy:
         try:
             data = newest(options)
-            if copy and stamp(data)<options[0][0]:
-                raise ValueError("Primary data and manifest are not in sync yet")
+            if copy and stamp(data)<latest:
+                print("Published data lags the manifest. Refreshing from the last valid snapshot.")
+                refresh, copy = True, False
             Path("previous.json").write_text(json.dumps(data),encoding="utf-8")
         except RuntimeError:
             if copy:
                 raise
             print("Using the pinned public seed data")
+    print("Refresh sources", refresh, "Copy latest primary", copy)
+    with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+        print("refresh="+str(refresh or copy).lower(),file=out)
+        print("copy="+str(copy).lower(),file=out)
 
 
 if __name__ == "__main__":

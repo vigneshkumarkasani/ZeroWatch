@@ -105,7 +105,8 @@ $('#drawer').addEventListener('click',e=>{
 function intelSources() {
  const vendors=Object.entries(feeds.vendors||{});
  const info = (title,record,message,url) => `<article class="panel source">
-   <div class="sourceTitle"><h2>${title}</h2>${badge(record?.error?'zero':'fixed',record?.error?'Cached':'Loaded')}</div>
+   <div class="sourceTitle"><h2>${title}</h2>${badge(record?.error||isOld(record)?'zero':'fixed',
+     record?.error?'Cached':!record?.checked?'Unavailable':isOld(record)?'Overdue':'Loaded')}</div>
    <p>${message}</p><div style="width:100%">${line('Matched records',fmt(Object.keys(record?.rows||{}).length))}
    ${line('Last successful check',timeText(record?.checked))}</div>${external(url,'Source details')}</article>`;
  return `<div class="sourceGrid">
@@ -119,7 +120,7 @@ function intelSources() {
      ${vendors.map(([key,v])=>`<div class="sourceRow">
        <a href="${escapeText(v.url)}" target="_blank" rel="noreferrer">${escapeText(key)} ${icon('arrow')}</a>
        <span>${v.items.length} notices</span><span>${dateText(v.items[0]?.date)}</span>
-       <span>${v.error?'Refresh failed':'Checked '+timeText(v.checked)}</span></div>`).join('')}</details>
+       <span>${v.error?'Refresh failed':(isOld(v)?'Overdue · ':'Checked ')+timeText(v.checked)}</span></div>`).join('')}</details>
    </article>`;
 }
 const defaultRules = {terms:[],watch:true,desktop:false};
