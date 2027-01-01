@@ -120,7 +120,7 @@ function intelSources() {
      ${vendors.map(([key,v])=>`<div class="sourceRow">
        <a href="${escapeText(v.url)}" target="_blank" rel="noreferrer">${escapeText(key)} ${icon('arrow')}</a>
        <span>${v.items.length} notices</span><span>${dateText(v.items[0]?.date)}</span>
-       <span>${v.error?'Refresh failed':(isOld(v)?'Overdue · ':'Checked ')+timeText(v.checked)}</span></div>`).join('')}</details>
+       <span>${v.fallback?escapeText(v.fallback)+' · ':''}${v.error?'Refresh failed':(isOld(v)?'Overdue · ':'Checked ')+timeText(v.checked)}</span></div>`).join('')}</details>
    </article>`;
 }
 const defaultRules = {terms:[],watch:true,desktop:false};

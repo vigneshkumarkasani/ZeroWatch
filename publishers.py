@@ -4,6 +4,7 @@ from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
 from html import unescape
 from http.client import IncompleteRead
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin
 import xml.etree.ElementTree as ET
+from zipfile import ZipFile
 
 from enrichment import CVE, link, now
 
@@ -20,6 +22,8 @@ SOURCES = json.loads(Path(__file__).with_name("publishers.json").read_text(encod
 INDEXES = {"Apple","Android","Google Pixel","Microsoft Office","Mozilla","Zyxel","Atlassian","OpenSSL"}
 SECURITY_ONLY = {"Django", "Ruby", "Google Chrome"}
 KEEP = 25
+PSF = "https://github.com/psf/advisory-database"
+PSF_ARCHIVE = "https://codeload.github.com/psf/advisory-database/zip/refs/heads/main"
 
 
 def plain(s):
@@ -170,6 +174,39 @@ def parse(name, url, raw):
     return sorted(distinct.values(),key=lambda r:r["date"],reverse=True)[:KEEP]
 
 
+def python_backup(raw, previous):
+    """Supplement cached announcements with PSF records without replaying old alerts."""
+    notices = list(previous.get("items", []))
+    seen = {cve for item in notices for cve in item["ids"]}
+    since = max((item["date"] for item in notices), default="")
+    valid = 0
+    with ZipFile(BytesIO(raw)) as archive:
+        files = archive.infolist()
+        if len(files) > 5000 or sum(f.file_size for f in files) > 30_000_000:
+            raise ValueError("Oversized PSF database")
+        for entry in files:
+            match = re.fullmatch(r"advisory-database-main/advisories/python/(PSF-\d{4}-\d+)\.json", entry.filename)
+            if not match or entry.file_size > 128_000:
+                continue
+            record = json.loads(archive.read(entry))
+            if record.get("id") != match[1] or record.get("withdrawn"):
+                continue
+            ids = sorted({c for c in record.get("aliases", []) if CVE.fullmatch(c)})
+            date = iso(record.get("published", ""))
+            if not ids or not date:
+                continue
+            valid += 1
+            if date < since or seen.intersection(ids):
+                continue
+            title = plain(record.get("summary") or record.get("details") or match[1])
+            notices.append({"date": date, "ids": ids, "title": (ids[0]+" · "+title)[:250],
+                            "link": f"{PSF}/blob/main/advisories/python/{match[1]}.json"})
+            seen.update(ids)
+    if not valid:
+        raise ValueError("No usable PSF records")
+    return sorted(notices, key=lambda r: r["date"], reverse=True)[:KEEP]
+
+
 def read_advisory(url, read):
     """Allow a transient reset to clear without retrying permanent HTTP errors."""
     for delay in (1.5, 5):
@@ -198,6 +235,13 @@ def refresh(old, read):
             return {"url":url,"checked":now(),"items":items}
         except Exception as err:
             print(f"{name} advisory feed unavailable: {str(err)[:100]}",flush=True)
+            if name == "Python":
+                try:
+                    items = python_backup(read(PSF_ARCHIVE), previous)
+                    print("Using the PSF database for Python advisories", flush=True)
+                    return {"url":PSF, "checked":now(), "items":items, "fallback":"PSF database"}
+                except Exception as fallback_error:
+                    print(f"PSF database unavailable: {str(fallback_error)[:100]}", flush=True)
             return {"url":url,"items":[],**previous,"error":True}
 
     # Keep GitHub traffic separate and sequential, pausing after repeated failures.

@@ -1,7 +1,9 @@
 import gzip
+from io import BytesIO
 import json
 import unittest
 from unittest.mock import Mock, patch
+from zipfile import ZipFile
 
 import enrichment as en
 import publishers as pub
@@ -13,6 +15,29 @@ URL = 'https://example.org/advisories'
 
 
 class AdvisoryTests(unittest.TestCase):
+    def test_python_backup_keeps_seen_notices_and_excludes_withdrawn(self):
+        data = BytesIO()
+        with ZipFile(data, "w") as archive:
+            for n, cve in enumerate((ID, 'CVE-2026-9876', 'CVE-2026-4444'), 1):
+                key = f'PSF-2026-{n}'
+                record = dict(id=key, published=f'2026-01-0{n}', aliases=[cve], details='Example')
+                if n == 3:
+                    record['withdrawn'] = '2026-01-05'
+                archive.writestr(f'advisory-database-main/advisories/python/{key}.json', json.dumps(record))
+        old = {'items':[dict(date='2026-01-01', ids=[ID], title='Original notice', link=URL)]}
+        with patch.object(pub, 'SOURCES', {'Python': URL}), patch('builtins.print'):
+            read = Mock(side_effect=[b'bad primary', data.getvalue()])
+            feed = pub.refresh({'Python':old}, read)['Python']
+            self.assertEqual(read.call_args.args[0], pub.PSF_ARCHIVE)
+            self.assertEqual(feed['fallback'], 'PSF database')
+            self.assertEqual(len(feed['items']), 2)
+            self.assertEqual(feed['items'][0]['ids'], ['CVE-2026-9876'])
+            self.assertEqual(feed['items'][1], old['items'][0])
+            self.assertEqual(pub.python_backup(data.getvalue(), feed), feed['items'])
+            failed = pub.refresh({'Python':old}, lambda _: b'bad data')['Python']
+            self.assertTrue(failed['error'])
+            self.assertEqual(failed['items'], old['items'])
+
     def test_recover_after_transient_feed_resets(self):
         read = Mock(side_effect=[pub.URLError(ConnectionResetError()), ConnectionResetError(), b'feed'])
         with patch.object(pub.time, 'sleep') as wait:
