@@ -18,7 +18,7 @@ const symbols = {
  bookmark:'M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z',
  database:'M3 6v12c0 4 18 4 18 0V6M3 6c0-4 18-4 18 0S3 10 3 6ZM3 12c0 4 18 4 18 0',
  refresh:'M20 4v6h-6M4 20v-6h6M20 10a8 8 0 0 0-15-2m-1 6a8 8 0 0 0 15 2',
- download:'M12 3V15 M6 9L12 15L18 9 M3 15V19Q3 21 5 21H19Q21 21 21 19V15',
+ export:'M12 15V3 M6 9L12 3L18 9 M3 14V19Q3 21 5 21H19Q21 21 21 19V14',
  sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M18.4 18.4 20 20M4 20l1.6-1.6M18.4 5.6 20 4',
  moon:'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z',
  filter:'M3 7h3m4 0h11M3 17h10m4 0h4M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0m7 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
@@ -276,9 +276,9 @@ function renderTable() {
    return `<th scope="col" ${active?`aria-sort="${state.desc?'descending':'ascending'}"`:''}>${by?
      `<button data-sort="${by}">${label}${active?icon(state.desc?'down':'up'):''}</button>`:label}</th>`;
  }).join('')+'<th aria-label="Details"></th></tr>';
- const download = $('#export');
- download.disabled = !matches.length;
- download.title = matches.length ? `Download ${cveCount(matches.length)} as CSV across all pages` : 'No matching CVEs to export';
+ const exportButton = $('#export');
+ exportButton.disabled = !matches.length;
+ exportButton.title = matches.length ? `Export ${cveCount(matches.length)} as CSV across all pages` : 'No matching CVEs to export';
  const pages = Math.max(1,Math.ceil(matches.length/pageSize));
  state.page = Math.min(pages,Math.max(state.page,1));
  const start = (state.page-1)*pageSize, end = Math.min(start+pageSize,matches.length);

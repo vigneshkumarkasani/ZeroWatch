@@ -23,14 +23,17 @@ def check(page, feeds):
     assert q('#records .i-search').bounding_box()['width'] <= 20
     assert q('#export').inner_text() == 'Export'
     assert q('#export').get_attribute('aria-label') == 'Export CSV'
-    assert q('#export .i-download').is_visible()
+    assert q('#export .i-export').is_visible()
+    # The arrowhead points out of the tray, even though the action saves a CSV.
+    assert q('#export .i-export path').evaluate(
+        'p => p.getPointAtLength(12).y < p.getPointAtLength(0).y')
     for width in (1440, 1280, 1141, 1024, 960, 820, 721, 720, 390, 350, 320, 288):
         page.set_viewport_size({'width': width, 'height': 900})
         page.wait_for_timeout(80)
         assert page.evaluate('document.documentElement.scrollWidth') <= width, width
         assert q('nav').evaluate('e => e.scrollHeight <= e.clientHeight'), width
         assert q('#tabs button').evaluate_all('buttons => buttons.every(b => b.scrollWidth <= b.clientWidth + 1)'), width
-        assert q('#export .i-download').bounding_box()['width'] >= 19
+        assert q('#export .i-export').bounding_box()['width'] >= 19
         assert q('#export').evaluate('b => b.scrollWidth <= b.clientWidth'), width
         if width in (1440,390,320):
             page.screenshot(path=f'.checks/{width}.png')
