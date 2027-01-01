@@ -19,7 +19,19 @@ Watchlists, alerts, review status and theme live in browser storage. GitHub Page
 1. Open **Watchlist → Edit watchlist**. Paste CVE IDs after any you want to keep. The preview shows matches, pending IDs and any removals. Save the list. Unmatched IDs are checked against later snapshots.
 2. Choose **Zero-days**, **CISA KEV** or **All CVEs**. The chart period changes only the chart. Click a vendor to filter the table. Press `/` to search. Filters include year, evidence, ransomware use and review status.
 3. Open a row to compare the sources and check the advisory, remediation guidance and dates. Your review status describes your own environment.
-4. **Export** downloads a CSV with every matching row in sort order across all pages. An unmatched watchlist ID has no row to export.
+4. Choose **CSV**, **JSON** or **PDF** beside **Export**. Downloads include all matching records across pages in their current sort order. PDF is a compact review sheet. Use JSON for full text, evidence dates and bulletin links. Files can contain your local review decisions. An unmatched watchlist ID has no row to export.
+5. **Watchlist → Back up** saves a local JSON file of all saved IDs, including pending IDs. **Restore** opens a preview that merges IDs. Select **Save list** to confirm. Browser reviews, product alert settings and credentials stay out of the backup.
+
+## Review updates
+
+- [24h pulse](https://vigneshkumarkasani.github.io/ZeroWatch/#pulse) shows when a refresh first observed a listing, recorded a fix or found a new advisory link. It uses observation times, so a historical entry arriving today can appear here. A new zero-day with a dated fix can appear in two categories. Initial coverage starts at the first comparison between recent snapshots.
+- [What’s changed](https://vigneshkumarkasani.github.io/ZeroWatch/#changes) compares new and revised CVEs and publisher notices with the previous snapshot viewed on this browser. The first visit sets a baseline. EPSS-only changes have a separate category.
+- [Unpatched review](https://vigneshkumarkasani.github.io/ZeroWatch/#unpatched) selects zero-days without a patch date or fixed version. Verify patch availability with the vendor. KEV-only records lack uniform fix data and are excluded.
+- **Priority** sorts by review urgency. Filter by level or open a CVE to inspect the reasons. This local heuristic adds 2 points for KEV, 1 for zero-day evidence, 3 for reported ransomware use, 1 for CVSS 7 to below 9 or 2 for 9 and above, and 2 for missing zero-day fix information. High starts at 3 points and urgent at 5. Review status always remains a separate local decision.
+- In each CVE, choose **7D**, **30D** or **90D** for the daily EPSS chart. The axis ends on the latest score date. Missing observations remain blank. Each primary build attempts up to eight missing days from the [archive linked by FIRST](https://www.first.org/epss/data). The **Threat Intel Monitor** link opens the matching case when available in its recent coverage.
+- [Calendar](https://vigneshkumarkasani.github.io/ZeroWatch/#calendar) combines recorded patch releases and CISA deadlines. Select a day for details or use the upcoming deadlines list. [Vendor profiles](https://vigneshkumarkasani.github.io/ZeroWatch/#vendors) group zero-days by vendor and product with dated fixes, KEV overlap and patch delay history.
+- [Monthly reports](https://vigneshkumarkasani.github.io/ZeroWatch/#reports) are rebuilt at each refresh for the current UTC month and 12 earlier months. Their dates come from the latest evidence and can change when a source corrects its records. The public PDF and JSON report views exclude browser decisions.
+- [Status](https://vigneshkumarkasani.github.io/ZeroWatch/#status) shows the older core check, refresh intervals, deployment history and a 30-day reliability leaderboard. Check success uses actual attempts and counts successful fallbacks. Timings include downloads, retries and parsing. Unattempted or reused checks have no sample. Collection starts at deployment. GitHub labels manual runs and external schedule requests as workflow dispatches, so look at intervals and failed runs together.
 
 ## Follow products and advisories
 
@@ -46,6 +58,7 @@ On supporting browsers, open the HTTPS dashboard, then choose **Install app** or
 | Endpoint | Contents |
 | --- | --- |
 | [JSON API v1](https://vigneshkumarkasani.github.io/ZeroWatch/api/v1/cves.json) | All tracked CVEs, evidence links, dates, fixed versions where available, CVSS, EPSS and KEV flags |
+| [Monthly index](https://vigneshkumarkasani.github.io/ZeroWatch/api/v1/monthly.json) | CVE IDs grouped by UTC month and event type |
 | [RSS](https://vigneshkumarkasani.github.io/ZeroWatch/rss.xml) | Up to 60 recent zero-day listings and patch updates, keyed by CVE and patch date |
 | [Status](https://vigneshkumarkasani.github.io/ZeroWatch/status.json) | Snapshot generation time, core check times and record counts |
 | [Full snapshot](https://vigneshkumarkasani.github.io/ZeroWatch/feeds.json) | All dashboard inputs, including the advisory directory |
@@ -91,6 +104,7 @@ The [backup check](.github/workflows/zerowatch-backup.yml) runs after each refre
 | `python catalog.py` then `python stage.py` | Create API, RSS and installable site assets in `_site` after building the dashboard |
 | `python check_public.py` | Check staged API, RSS and offline mode, or add `--live` to test Pages |
 | `python check_ui.py` | Run optional browser checks using Playwright for Python and Chrome |
+| `python check_workspace.py` | Exercise the review views, downloads, local watchlist merge and responsive layouts with sample data |
 
 The local dashboard requests a refresh when the older successful check is 30 minutes old and every 30 minutes thereafter while open. A sleeping computer or suspended browser tab can delay checks. The refresh button requests an immediate update. No system service or scheduled task is installed.
 

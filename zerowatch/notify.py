@@ -113,10 +113,19 @@ def anchor(url, name):
     return f'<a href="{escape(url)}">{name}</a>'
 
 
-def message(key, row, event):
+class Alert(str):
+    """HTML remains readable in clients without inline keyboard support."""
+    def __new__(cls, text, buttons):
+        result = super().__new__(cls,text)
+        result.buttons = [[dict(text=name,url=url) for name,url in group if anchor(url,name)]
+                          for group in buttons]
+        return result
+
+
+def message(key, row, event, preview=False):
     title = {"new":"🔴 New zero-day listing","patch":"🟢 Patch now recorded",
              "ransom":"🟠 Ransomware use confirmed","watch":"🔔 Watchlist · Added to KEV"}[event]
-    lines=[f"<b>ZeroWatch · {title}</b>",f"<code>{key}</code>",
+    lines=[("<b>TEST</b> · " if preview else "")+f"<b>ZeroWatch · {title}</b>",f"<code>{key}</code>",
            clean(row['vendor'],100)+" · "+clean(row['product'],110)]
     score,epss=row.get("cvss"),row.get("epss")
     if score is not None:
@@ -129,16 +138,26 @@ def message(key, row, event):
         lines.append("CISA · Known ransomware use")
     if row.get("authority"):
         lines.append("Evidence · "+clean(row["authority"]))
-    lines.append("Patch released "+patch_day(row["patched"]) if row["patched"] else
-                 "Patch date unknown. Check the vendor advisory.")
+    if event == "patch":
+        lines.extend(["", "<b>Before</b> · Patch date unknown",
+                      "<b>Now</b> · Patch released "+patch_day(row["patched"]),
+                      "Check the affected version and verify installation."])
+    else:
+        lines.append("Patch released "+patch_day(row["patched"]) if row["patched"] else
+                     "Patch date unknown. Check the vendor advisory.")
+    if row.get("due"):
+        lines.append("CISA due · "+clean(row['due'],10))
     if row.get("fixed"):
         lines.append("Fixed releases · "+clean(row["fixed"]))
     if row.get("action"):
         lines.append(clean(row["action"],230))
-    refs = [anchor(SITE+'#'+key,'ZeroWatch'),anchor(row.get("advisory"),'Advisory'),
-            anchor("https://nvd.nist.gov/vuln/detail/"+key,'NVD')]
-    lines.extend(("", " · ".join(filter(None,refs))))
-    return "\n".join(lines)
+    fix = row.get("patchSource") or row.get("advisory")
+    refs = [anchor(SITE+'#'+key,'View '+key), anchor(row.get('advisory') or fix,'Advisory')]
+    lines.extend(("",' · '.join(filter(None,refs))))
+    return Alert("\n".join(lines),[
+        [("ZeroWatch",SITE+'#'+key), ("Patch guidance" if row.get("patchSource") else "Advisory",fix)],
+        [("NVD","https://nvd.nist.gov/vuln/detail/"+key),
+         ("Threat Intel Monitor","https://vigneshkumarkasani.github.io/threat-intel-monitor/#cve/"+key)]])
 
 
 class Telegram:
@@ -163,8 +182,11 @@ class Telegram:
         print("Telegram bot and chat confirmed without sending a test message.",flush=True)
 
     def send(self, text):
-        result = self.call("sendMessage",{"chat_id":self.chat, "text":text, "parse_mode":"HTML",
-                                         "link_preview_options":{"is_disabled":True}})
+        fields = {"chat_id":self.chat, "text":str(text), "parse_mode":"HTML",
+                  "link_preview_options":{"is_disabled":True}}
+        if isinstance(text, Alert):
+            fields["reply_markup"] = {"inline_keyboard":[row for row in text.buttons if row]}
+        result = self.call("sendMessage", fields)
         if not result.get("message_id"):
             raise RuntimeError("Missing Telegram delivery acknowledgment")
 
@@ -229,7 +251,7 @@ def digest(day, state, data):
         row=detailed(data,key)
         lines.append(anchor(SITE+'#'+key,key)+" · "+clean(row.get("vendor",""),60))
     lines.extend(("",anchor(SITE,"Dashboard")+" · "+anchor(SITE+'#analytics','Trends')))
-    return "\n".join(lines)
+    return Alert("\n".join(lines),[[("Threat pulse",SITE+'#pulse'),("Patch calendar",SITE+'#calendar')]])
 
 
 def cycle(data,seen,state,send,persist,now,terms,wait=time.sleep):
@@ -302,7 +324,8 @@ def cycle(data,seen,state,send,persist,now,terms,wait=time.sleep):
             alerts.append((uid,anchor(row['link'],clean(vendor,70))+" · "+clean(row['title'],155)))
     for start in range(0,len(alerts),4):
         group=alerts[start:start+4]
-        post("<b>ZeroWatch · Watchlist bulletins</b>\n\n"+"\n\n".join(t for _,t in group))
+        post(Alert("<b>ZeroWatch · Watchlist bulletins</b>\n\n"+"\n\n".join(t for _,t in group),
+                   [[("All advisories",SITE+'#advisories')]]))
         previous.update(k for k,_ in group)
         state['notices']=sorted(previous)
         persist()

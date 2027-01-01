@@ -74,7 +74,9 @@ $('#theme').onclick = () => {
 
 const statuses = {open:'Unreviewed',reviewing:'In review',fixed:'Remediated',na:'Not affected'};
 const tabs = {zero:'Zero-days',kev:'CISA KEV',all:'All CVEs'};
-const views = {analytics:'Analytics',tracker:'Zero-day tracker',advisories:'Vendor advisories',watchlist:'Watchlist',sources:'Data sources'};
+const views = {analytics:'Analytics',tracker:'Zero-day tracker',advisories:'Vendor advisories',watchlist:'Watchlist',sources:'Data sources',
+ pulse:'Threat pulse',changes:'What’s changed',unpatched:'Unpatched review',calendar:'Patch calendar',
+ status:'Service status',reports:'Monthly reports',vendors:'Vendor profiles'};
 const reviews = readLocal('reviews', {});
 const watch = new Set(readLocal('watch', []));
 const localMode = location.protocol === 'http:' && location.hostname === '127.0.0.1';
@@ -99,6 +101,7 @@ function joinFeeds() {
      kev?.title, ...(kev?.cwe || [])].join(' ').toLowerCase();
    return {id,zero,kev,search,cvss:feeds.nvd?.rows?.[id]?.score,epss:feeds.epss?.rows?.[id]?.[0]};
  });
+ indexUpdates();
  checkAlerts();
 }
 function project(record) {
@@ -123,11 +126,14 @@ function renderScope() {
  $('#watchHint').textContent = pending ?
    `${fmt(pending)} saved ID${pending===1?' is':'s are'} waiting for a match in either feed.` :
    'Paste CVE IDs from your own review list to check both feeds.';
- scoped = state.view === 'watchlist' ? saved : records;
+ const pendingPatches = state.view==='unpatched';
+ scoped = state.view === 'watchlist' ? saved : pendingPatches ? records.filter(noFix) : records;
+ $('#tabs').hidden = pendingPatches;
+ $('#unknownInfo').hidden = !pendingPatches;
  $('#tabs').innerHTML = Object.entries(tabs).map(([key,label]) =>
    `<button data-tab="${key}" aria-pressed="${state.tab===key}">${label}<span class="count">${fmt(scoped.filter(r=>belongs(r,key)).length)}</span></button>`).join('');
  selected = scoped.filter(r => belongs(r,state.tab)).map(project);
- $('#overview').hidden = !selected.length;
+ $('#overview').hidden = pendingPatches || !selected.length;
  const counts = new Map();
  selected.forEach(({vendor}) => counts.set(vendor,(counts.get(vendor)||0)+1));
  const top = [...counts].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0])).slice(0,5);
@@ -151,11 +157,12 @@ function refreshFilters(vendors) {
  options($('#year'),years.map(y=>[y,y]),'All years');
  $('#yearLabel span').textContent = {zero:'Patch year',kev:'KEV year',all:'First date year'}[state.tab];
  options($('#evidence'),[['both','In both sources'],['single','In one source'],['ransomware','Known ransomware use']],'All evidence');
+ options($('#priority'),priorityNames.map((n,i)=>[String(i),n]).reverse(),'All priorities');
 }
 function filterRecords() {
  const words = $('#query').value.toLowerCase().trim().split(/\s+/);
- const [vendor,review,year,evidence] = $$('#filterPanel select').map(s=>s.value);
- const count = [vendor,review,year,evidence].filter(Boolean).length;
+ const [vendor,review,year,evidence,priority] = $$('#filterPanel select').map(s=>s.value);
+ const count = [vendor,review,year,evidence,priority].filter(Boolean).length;
  $('#filterCount').hidden = !count;
  $('#filterCount').textContent = count;
  $('#filters').classList.toggle('active',!!count);
@@ -164,15 +171,16 @@ function filterRecords() {
    if (year && year !== (r.date.slice(0,4) || 'Unknown')) return false;
    if (evidence==='both' && !(r.zero && r.kev) || evidence==='single' && r.zero && r.kev) return false;
    if (evidence==='ransomware' && !r.kev?.ransomware) return false;
+   if (priority && priority!==String(r.priority)) return false;
    return words.every(w=>r.search.includes(w));
  });
  const field = row => state.by==='review' ? statuses[reviewOf(row.id)] : row[state.by];
  matches.sort((a,b)=>{
    const x = field(a), y = field(b);
    if (state.by==='id') return (state.desc?-1:1)*compareIds(x,y);
-   if (['epss','cvss'].includes(state.by)) {
+   if (['epss','cvss','priority'].includes(state.by)) {
      if (x==null || y==null) return Number(x==null)-Number(y==null);
-     return (state.desc?-1:1)*(x-y);
+     return (state.desc?-1:1)*(x-y) || b.date.localeCompare(a.date) || compareIds(a.id,b.id);
    }
    if (!x || !y) return Number(!x)-Number(!y);
    return (state.desc?-1:1)*x.localeCompare(y) || a.id.localeCompare(b.id);
@@ -277,8 +285,11 @@ function renderTable() {
      `<button data-sort="${by}">${label}${active?icon(state.desc?'down':'up'):''}</button>`:label}</th>`;
  }).join('')+'<th aria-label="Details"></th></tr>';
  const exportButton = $('#export');
+ const format = $('#format').value;
+ exportButton.setAttribute('aria-label','Export '+format);
+ $('#sortPriority').setAttribute('aria-pressed',state.by==='priority');
  exportButton.disabled = !matches.length;
- exportButton.title = matches.length ? `Export ${cveCount(matches.length)} as CSV across all pages` : 'No matching CVEs to export';
+ exportButton.title = matches.length ? `Export ${cveCount(matches.length)} as ${format} across all pages` : 'No matching CVEs to export';
  const pages = Math.max(1,Math.ceil(matches.length/pageSize));
  state.page = Math.min(pages,Math.max(state.page,1));
  const start = (state.page-1)*pageSize, end = Math.min(start+pageSize,matches.length);
@@ -286,7 +297,7 @@ function renderTable() {
    const rev = reviewOf(r.id);
    return `<tr data-id="${r.id}">
      <td>${bookmark(r.id)}</td>
-     <td><button class="cve" aria-haspopup="dialog">${r.id}</button></td>
+     <td><button class="cve" aria-haspopup="dialog">${r.id}</button><small class="prio level${r.priority}" title="${escapeText(r.reason)}">${priorityNames[r.priority]}</small></td>
      <td title="${escapeText(r.vendor)}">${vendorName(r.vendor)}</td>
      <td title="${escapeText(r.product)}">${escapeText(r.product)}</td>
      <td>${isZero?escapeText(r.kind):evidenceTag(r)}</td>
@@ -346,6 +357,7 @@ function openDetail(id) {
      <select id="setReview">${Object.entries(statuses).map(([key,value])=>`<option value="${key}" ${key===reviewOf(id)?'selected':''}>${value}</option>`).join('')}</select>
    </label>
    ${z?.patched?`<p class="smallNote">Patch released ${dateText(z.patched)}. Verify the fix on your systems before marking this CVE remediated.</p>`:''}
+   ${reviewPanel(record)}
    ${intelPanel(record)}
    <section class="detailGroup">
      <h3>Remediation</h3>
@@ -437,8 +449,8 @@ function exportCsv() {
  const rows = [['CVE','Vendor','Product','Project Zero listed','Vulnerability type','Patch date',
    'CISA KEV listed','KEV added','CISA due date','Ransomware use','CISA required action','Vendor advisory',
    'Review status','Watchlist','CVE record','Project Zero checked UTC','CISA checked UTC',
-   'NVD publication','CVSS','CVSS version','CVSS source','EPSS probability','EPSS percentile','EPSS date','Vendor notices','Timeline','Zero-day','Evidence link','Fixed versions','Patch guidance']];
- for (const {id,vendor,product,zero,kev,kind} of matches) {
+   'NVD publication','CVSS','CVSS version','CVSS source','EPSS probability','EPSS percentile','EPSS date','Vendor notices','Timeline','Zero-day','Evidence link','Fixed versions','Patch guidance','Priority','Priority reason']];
+ for (const {id,vendor,product,zero,kev,kind,priority,reason} of matches) {
    const nvd = feeds.nvd?.rows?.[id], scores=feeds.epss?.rows?.[id];
    const evidence = zero?.proof || (zero?.row ? sheet+'&range=A'+zero.row : '');
    rows.push([id,vendor,product,zero?.row?'Yes':'No',zero?kind:'',zero?.patched,kev?'Yes':'No',kev?.added,kev?.due,
@@ -446,21 +458,11 @@ function exportCsv() {
      'https://www.cve.org/CVERecord?id='+id,feeds.zero.checked,feeds.kev.checked,
      nvd?.published,nvd?.score,nvd?.version,nvd?.authority,scores?.[0],scores?.[1],scores?feeds.epss.date:'',
      (noticeIndex.get(id)||[]).map(a=>a.link).join(' '),
-     historyFor({id,zero,kev}).map(x=>(x.approx||x.date)+' '+x.name).join(' | '),zero?'Yes':'No',evidence,zero?.fixed,zero?.patchSource]);
+     historyFor({id,zero,kev}).map(x=>(x.approx||x.date)+' '+x.name).join(' | '),zero?'Yes':'No',evidence,zero?.fixed,zero?.patchSource,priorityNames[priority],reason]);
  }
  const text = rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
- const a = document.createElement('a');
- a.href = URL.createObjectURL(new Blob(['\ufeff',text],{type:'text/csv;charset=utf-8'}));
- a.download = `ZeroWatch-${state.view}-${state.tab}-${new Date().toISOString().slice(0,10)}.csv`;
- a.hidden = true;
- document.body.append(a);
- try {
-   a.click();
-   notify(`CSV prepared for ${cveCount(matches.length)}.`);
- } finally {
-   a.remove();
-   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
- }
+ downloadFile(reportName('csv'),'text/csv;charset=utf-8','\ufeff'+text);
+ notify(`CSV prepared for ${cveCount(matches.length)}.`);
 }
 function isOld(feed) {
  const checked = Date.parse(feed?.checked);
@@ -496,7 +498,7 @@ function renderSources() {
      <p>The two lists share <b>${fmt(overlap)}</b> CVEs. Matching by CVE ID gives <b>${fmt(records.length)}</b> distinct records. Public reports can lag or miss incidents. An empty result cannot rule out exposure.</p>
      <p>The zero-day label describes historical exploitation before a public patch. Check the advisory for current product and fix information. A CISA due date is the catalog’s deadline. Your own remediation schedule may differ.</p>
      <p>The zero-day chart uses patch dates. The KEV chart uses catalog addition dates. All CVEs uses the earlier of those dates when both exist. None measures the first attack. ${undated?`${undated} zero-day record${undated===1?' has':'s have'} no patch date and ${undated===1?'is':'are'} excluded from the patch chart.`:''}</p>
-     <p>Charts summarize the chosen catalog through its check month in UTC. Vendor totals cover all years. Search and filters narrow the table and CSV export only. Your browser stores your watchlist, alerts and review status locally.</p>
+     <p>Charts summarize the chosen catalog through its check month in UTC. Vendor totals cover all years. Search and filters narrow the table and exports only. Your browser stores your watchlist, alerts and review status locally.</p>
      <h2>Updates</h2>
      <p>${pagesMode?'The main and backup snapshots target 30-minute checks. This tab checks again when the data reaches 30 minutes old and retries every three minutes while an update is late. Core feeds are marked overdue after 45 minutes. Use the refresh icon to check now.':
      localMode?'This local app checks sources every 30 minutes while open. Unauthenticated GitHub feeds are checked hourly. Use the refresh icon for an immediate check. Failed checks retain the last valid records.':
@@ -513,7 +515,7 @@ function renderStatus() {
  const offline = pagesMode && !navigator.onLine;
  status.classList.toggle('old',offline||failed||stale);
  status.textContent = offline?'Offline':failed?'Check sources':`${onlineMode?(feeds.backup?'Backup':'Synced'):'Snapshot'} ${timeText(checked)}`;
- status.setAttribute('aria-label', status.textContent + '. View data sources.');
+ status.setAttribute('aria-label', status.textContent + '. View service status.');
  status.title = 'Source details and update times';
  $('#warning').hidden = !offline && !stale && !failed;
  const failedNames=Object.entries({ ...feeds.vendors, 'Project Zero':feeds.zero, 'CISA KEV':feeds.kev, NVD:feeds.nvd, EPSS:feeds.epss }).filter(([,f])=>f?.error).map(([k])=>k);
@@ -537,7 +539,7 @@ function showView(change=true) {
      $('#query').value=linkedId;
    }
    setFilters(false);
-   state.by='date';state.desc=true;
+   state.by=state.view==='unpatched'?'priority':'date';state.desc=true;
    window.scrollTo(0,0);
  }
  if ($('#drawer').open && (change || (!$('#ids') && !$('#rules')))) $('#drawer').close();
@@ -547,15 +549,19 @@ function showView(change=true) {
  });
  $('h1').textContent = views[state.view];
  document.title = views[state.view]+' · ZeroWatch';
- $('#dashboard').hidden = $('#export').hidden = ['sources','advisories','analytics'].includes(state.view);
- $('#analytics').hidden = state.view!=='analytics';
- if (state.view==='analytics') showAnalytics(change);
+ $('#dashboard').hidden = $('#exportTools').hidden = !['tracker','watchlist','unpatched'].includes(state.view);
+ renderWorkspace(change);
+ $('#analytics').hidden = !['analytics','vendors'].includes(state.view);
+ if (!$('#analytics').hidden) showAnalytics(change);
  $('#advisories').hidden = state.view!=='advisories';
  if (state.view==='advisories') showNotices(change);
  $('#sources').hidden = state.view!=='sources';
  renderStatus();
  renderScope();
- if (state.view==='sources') renderSources();
+ if (state.view==='sources') {
+   renderSources();
+   $('#sources').insertAdjacentHTML('afterbegin','<a class="button" href="#status">Source reliability and refresh history '+icon('right')+'</a>');
+ }
  if (change && linkedId) openDetail(linkedId);
 }
 const mirror = 'https://raw.githubusercontent.com/vigneshkumarkasani/ZeroWatch/zerowatch-live/';
@@ -651,7 +657,12 @@ function clearFilters() {
  $('#query').value='';
  $$('#filterPanel select').forEach(s=>s.value='');
 }
-$('#export').onclick = exportCsv;
+$('#export').onclick = exportReport;
+$('#format').onchange = renderTable;
+$('#sortPriority').onclick=()=>{
+ state.by=state.by==='priority'?'date':'priority';
+ state.desc=true;state.page=1;renderTable();
+};
 $('#sync').onclick = () => sync(true);
 $('#query').oninput = $('#filterPanel').onchange = () => {state.page=1;renderTable();};
 $('#filters').onclick = () => setFilters($('#filterPanel').hidden);
@@ -694,7 +705,7 @@ document.addEventListener('click',e=>{
  }
 });
 document.addEventListener('keydown',e=>{
- if ($('#drawer').open || ['analytics','sources'].includes(state.view) || e.altKey || e.ctrlKey || e.metaKey) return;
+ if ($('#drawer').open || ($('#dashboard').hidden && state.view!=='advisories') || e.altKey || e.ctrlKey || e.metaKey) return;
  if (e.key==='/' && !e.target.matches('input, select')) {
    e.preventDefault();$(state.view==='advisories'?'#noticeQuery':'#query').focus();
  }
@@ -702,6 +713,7 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('hashchange',()=>showView());
 window.addEventListener('storage',event=>{
  if (!event.key?.startsWith('zw.')) return;
+ if (event.key==='zw.visit') return;
   if (event.key==='zw.alerts') {
     alerts=readLocal('alerts',alerts);
     updateBell();

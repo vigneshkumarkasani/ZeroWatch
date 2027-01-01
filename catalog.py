@@ -6,6 +6,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 from enrichment import CVE, link
+from observations import monthly
 
 ROOT = Path(__file__).resolve().parent
 SITE = 'https://vigneshkumarkasani.github.io/ZeroWatch/'
@@ -117,6 +118,7 @@ def export(feeds, folder):
     def write(path, data):
         path.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     write(folder/'status.json',status)
+    write(api/'monthly.json',dict(generated=feeds['generated'], months=feeds.get('monthly') or monthly(feeds)))
     write(api/'cves.json',dict(version=1, status=status, epssDate=feeds['epss'].get('date'),
                                records=[record(feeds,k) for k in ids]))
     (folder/'rss.xml').write_bytes(rss(feeds))

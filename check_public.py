@@ -17,6 +17,8 @@ def check(base):
             return response.read()
     status=json.loads(get("status.json"))
     api=json.loads(get("api/v1/cves.json"))
+    reports=json.loads(get("api/v1/monthly.json"))
+    assert len(reports["months"])==13
     assert len(api["records"])==status["total"]
     assert sum(row["zeroDay"] for row in api["records"])==status["zeroDays"]
     assert any(row["discovered"] for row in api["records"])
@@ -34,6 +36,15 @@ def check(base):
         page.on("pageerror",lambda error:errors.append(str(error)))
         page.goto(base,wait_until="domcontentloaded")
         assert page.locator('link[rel=manifest]').count()
+        page.locator('#shortcuts a[href="#status"]').click()
+        page.locator('.reliableRows').wait_for(timeout=5000)
+        assert page.locator('[data-failures]').count()>100
+        page.locator('#shortcuts a[href="#reports"]').click()
+        page.locator('#reportMonth').wait_for(timeout=5000)
+        assert page.locator('#reportMonth option').count()==13
+        page.locator('#shortcuts a[href="#calendar"]').click()
+        page.locator('.calGrid').wait_for(timeout=5000)
+        assert page.locator('[data-day]').count()>=28
         if base.startswith("http://localhost:"):
             page.evaluate("navigator.serviceWorker.register('./sw.js')")
         assert page.evaluate("""() => new Promise(resolve=>{

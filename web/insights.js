@@ -6,6 +6,7 @@ function showAnalytics(reset=true) {
  const vendor=$('#analysisVendor'),year=$('#analysisYear');
  options(vendor,[...new Set(all.map(r=>r.zero.vendor))].sort().map(v=>[v,v]),'All vendors');
  const pool=all.filter(r=>!vendor.value||r.zero.vendor===vendor.value);
+ showProfile(vendor.value,pool);
  const years=[...new Set(pool.map(r=>r.zero.patched.slice(0,4)).filter(Boolean))].sort();
  options(year,years.slice().reverse().map(y=>[y,y]),'All years');
  const data=pool.filter(r=>!year.value||r.zero.patched.startsWith(year.value));
@@ -61,7 +62,7 @@ function dataAccess() {
  const base=feeds.backup?mirror:home;
  return `<article class="panel source"><h2>Public data</h2>
    <p>${feeds.backup?'Backup snapshot':'Primary snapshot'} · ${timeText(feeds.generated)}. The API includes evidence, dates and risk scores. RSS lists up to 60 recent zero-day records.</p>
-   <div class="refs">${external(base+'api/v1/cves.json','JSON API')}${external(base+'rss.xml','RSS feed')}
+   <div class="refs">${external(base+'api/v1/cves.json','JSON API')}${external(base+'rss.xml','RSS feed')}${external(home+'api/v1/monthly.json','Monthly reports')}
    ${external(base+'status.json','Feed status')}${external('https://github.com/vigneshkumarkasani/ZeroWatch#public-data','API guide')}</div></article>`;
 }
 if (pagesMode) {

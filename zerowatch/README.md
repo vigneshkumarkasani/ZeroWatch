@@ -11,6 +11,8 @@
 
 ## Private product rules
 
+Individual alerts include a ZeroWatch record button, a link to patch guidance or a vendor advisory when available, NVD and Threat Intel Monitor. Patch follow-ups show the change from unknown to the recorded release date. The daily briefing links to the 24-hour pulse and calendar. Inline buttons open links and do not change your local review status.
+
 Set the optional Actions secret `ZEROWATCH_WATCHLIST` to up to 100 comma-separated or newline-separated phrases. Examples include Chrome, Ivanti, or an exact CVE ID. The bell menu on the dashboard can copy the browser's terms and saved IDs. Saving them in GitHub is a separate step. Each match uses case-insensitive substring search over product, vendor, title and CVE fields.
 
 These rules add alerts for newly listed KEVs and new or revised publisher notices. They never mute zero-days, patch follow-ups or known ransomware use. The initial snapshot is marked seen. The workflow uses one chat per installation. Changing bots keeps the same delivery history.

@@ -1,6 +1,6 @@
 'use strict';
 // Public assets only. Network first so a cached snapshot never blocks fresh data.
-const version='zw-public-2';
+const version='zw-public-3';
 const base=self.registration.scope;
 const mirror='https://raw.githubusercontent.com/vigneshkumarkasani/ZeroWatch/zerowatch-live/';
 const shell=['','manifest.webmanifest','icon-192.png','icon-512.png'].map(p=>base+p);

@@ -83,6 +83,7 @@ function intelPanel(r) {
    <div><span>CVSS ${escapeText(n?.version||'')}</span><b>${cvssLabel(r.cvss)}</b><small>${escapeText(n?.authority||'Score unavailable')}</small></div>
    <div><span>EPSS · 30 days</span><b>${percent(r.epss)}</b><small>${e?'Percentile '+percent(e[1]):'Score unavailable'}</small></div></div>
    <div class="scoreLinks">${external(nvdUrl+r.id,'NVD record')}${external(epssUrl,e?'FIRST · '+dateText(feeds.epss.date):'FIRST EPSS')}</div>
+   <div class="detailGroup" id="trend">${trend(r,30)}</div>
    <section class="detailGroup">
      <h3>Evidence timeline</h3>
      <ol class="timeline">${dates.map(t=>`<li><time>${escapeText(t.approx||dateText(t.date))}</time><div>${escapeText(t.name)}

@@ -62,6 +62,23 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(self.run_events({A:row(),B:row("2026-12-30")},ledger),([],[]))
         self.assertEqual(self.run_events({A:row(DATE),B:row(DATE)},ledger),([],[]))
 
+    @patch.dict("os.environ",{"TELEGRAM_BOT_TOKEN":"1234:demo","TELEGRAM_CHAT_ID":"001"})
+    def test_patch_buttons_and_safe_preview(self):
+        bot=notify.Telegram()
+        item=dict(row(DATE),advisory='https://example.org/advisory',patchSource='https://example.org/fix')
+        with patch.object(bot,'call',return_value={"message_id":1}) as call:
+            bot.send(notify.message(B,item,'patch'))
+            fields=call.call_args.args[1]
+            self.assertIn('Before',fields['text'])
+            self.assertIn('Now',fields['text'])
+            buttons=fields['reply_markup']['inline_keyboard']
+            self.assertEqual(buttons[0][1]['url'],item['patchSource'])
+            self.assertIn('#cve/'+B,buttons[1][1]['url'])
+            bot.send(notify.message(B,dict(row(),advisory='javascript:example'),'new',preview=True))
+            fields=call.call_args.args[1]
+            self.assertIn('TEST',fields['text'])
+            self.assertNotIn('javascript:',json.dumps(fields))
+
     def test_failed_delivery_retries_only_unsent_alerts(self):
         writes=[]
         def send(message):

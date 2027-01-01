@@ -18,6 +18,7 @@ import webbrowser
 import enrichment
 import publishers
 import catalog
+import observations
 
 
 ROOT = Path(__file__).resolve().parent
@@ -162,8 +163,10 @@ def build(feeds):
     def source(filename):
         return (ROOT / "web" / filename).read_text(encoding="utf-8")
 
-    html = source("index.html").replace("/*STYLE*/", "\n".join(source(n+".css") for n in ("style","intel","insights")))
-    js = source("app.js").replace("/*INTEL*/", source("intel.js")+"\n"+source("insights.js"))
+    if feeds.get('generated') and 'monthly' not in feeds:
+        feeds = {**feeds, 'monthly': observations.monthly(feeds)}
+    html = source("index.html").replace("/*STYLE*/", "\n".join(source(n+".css") for n in ("style","intel","insights","workspace")))
+    js = source("app.js").replace("/*INTEL*/", "\n".join(source(n+".js") for n in ("intel","insights","workspace","reports")))
     html = html.replace("/*SCRIPT*/", js).replace("/*FEEDS*/", encode(feeds))
     atomic_write(OUTPUT, html)
 
@@ -175,8 +178,9 @@ def load_cache():
 def sync(full=False):
     feeds = load_cache()
     prior = feeds.copy()
+    samples = {}
     with ThreadPoolExecutor(max_workers=2) as pool:
-        tasks = {name: pool.submit(fetch, name, feeds.get(name)) for name in FEEDS}
+        tasks = {name: pool.submit(observations.timed, samples, name, fetch, name, feeds.get(name)) for name in FEEDS}
         for name, task in tasks.items():
             try:
                 feeds[name] = task.result()
@@ -187,16 +191,19 @@ def sync(full=False):
     if not any(feeds[key]["rows"] for key in FEEDS):
         raise RuntimeError("No feeds available. Connect to the internet and run --sync again.")
     # Fetch the advisory window before scoring so new vendor evidence is included.
-    feeds["vendors"] = publishers.refresh(feeds.get("vendors", {}), download)
+    feeds["vendors"] = publishers.refresh(feeds.get("vendors", {}), download, samples)
     catalog.merge(feeds, prior)
     ids = feeds["zero"]["rows"].keys() | feeds["kev"]["rows"].keys()
     with ThreadPoolExecutor(max_workers=3) as pool:
         tasks = {
-            "nvd": pool.submit(enrichment.refresh_nvd, ids, feeds.get("nvd", {}), download, 50 if full else 3),
-            "epss": pool.submit(enrichment.refresh_epss, ids, feeds.get("epss", {}), download),
+            "nvd": pool.submit(observations.timed, samples, "nvd", enrichment.refresh_nvd, ids, feeds.get("nvd", {}), download, 50 if full else 3),
+            "epss": pool.submit(observations.timed, samples, "epss", enrichment.refresh_epss, ids, feeds.get("epss", {}), download),
         }
         for key, job in tasks.items():
             feeds[key] = job.result()
+    if feeds['nvd'].get('checked') == prior.get('nvd',{}).get('checked') and not feeds['nvd'].get('error'):
+        samples.pop('nvd', None)
+    observations.observe(feeds, prior, samples, download, 8 if os.getenv('GITHUB_WORKFLOW')=='Refresh ZeroWatch' else 0)
     available = sum(not v.get("error") for v in feeds["vendors"].values())
     print(f"Publisher sources: {available}/{len(feeds['vendors'])} current", flush=True)
     atomic_write(CACHE, encode(feeds))

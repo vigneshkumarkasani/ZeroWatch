@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import time
+import sys
 from urllib.request import Request, urlopen
 
 SITE = "https://vigneshkumarkasani.github.io/ZeroWatch/"
@@ -85,6 +86,20 @@ def after_publish(started):
 
 
 def main():
+    if sys.argv[1:] == ['--restore']:
+        # A backup refresh may be newer than the Actions cache, which can also be evicted.
+        path = Path('data/feeds.json')
+        try:
+            prior = json.loads(path.read_bytes()) if path.exists() else {}
+            options = candidates()
+            if options and (not prior.get('health') or options[0][0] > stamp(prior)):
+                data = newest(options)
+                if (not prior.get('health') or data.get('health')) and (not prior or stamp(data) > stamp(prior)):
+                    path.write_text(json.dumps(data,ensure_ascii=False),encoding='utf-8')
+                    print('Resumed observation history from the published snapshot.')
+        except (KeyError, ValueError, OSError, RuntimeError, TypeError):
+            print('No newer observation history available. Using the local cache.')
+        return
     started = deployment_start()
     options = after_publish(started)
     now = time.time()

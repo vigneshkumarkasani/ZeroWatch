@@ -221,7 +221,7 @@ def read_advisory(url, read):
     return read(url)
 
 
-def refresh(old, read):
+def refresh(old, read, samples=None):
     cutoff = (datetime.now(timezone.utc)-timedelta(hours=1)).isoformat()
     def fetch(name):
         url = SOURCES[name]
@@ -229,6 +229,7 @@ def refresh(old, read):
         if ("api.github.com/" in url and not os.getenv("ZEROWATCH_GITHUB_TOKEN")
                 and previous.get("checked","") > cutoff and previous.get("url")==url):
             return previous
+        start = time.monotonic()
         try:
             raw = read_advisory(url, read)
             items = parse(name,url,raw)
@@ -243,6 +244,9 @@ def refresh(old, read):
                 except Exception as fallback_error:
                     print(f"PSF database unavailable: {str(fallback_error)[:100]}", flush=True)
             return {"url":url,"items":[],**previous,"error":True}
+        finally:
+            if samples is not None:
+                samples[name] = max(1, round((time.monotonic()-start)*1000))
 
     # Keep GitHub traffic separate and sequential, pausing after repeated failures.
     def github_group():

@@ -28,7 +28,7 @@
         <a href="#sources" data-view="sources"><i data-icon="database"></i>Sources</a>
       </nav>
       <div class="utility">
-        <a id="status" href="#sources"></a>
+        <a id="status" href="#status"></a>
         <button class="square" id="alertButton" title="Product alerts" aria-label="Product alerts"><i data-icon="bell"></i><span hidden id="unread"></span></button>
         <button class="square" id="sync" title="Refresh feeds" aria-label="Refresh feeds"><i data-icon="refresh"></i></button>
         <button class="square" id="theme" aria-label="Switch color theme"></button>
@@ -37,10 +37,15 @@
   </header>
   <main class="shell">
     <div id="warning" role="status" hidden></div>
+    <div id="shortcuts" role="navigation" aria-label="Intelligence and reports"></div>
     <div class="heading">
       <h1>Zero-day tracker</h1>
-      <button id="export" type="button" class="button primary" aria-label="Export CSV" title="Export matching CVEs as CSV"><i data-icon="export"></i>Export</button>
+      <div id="exportTools">
+        <select id="format" aria-label="Export format"><option>CSV</option><option>JSON</option><option>PDF</option></select>
+        <button id="export" type="button" class="button primary" aria-label="Export CSV" title="Export matching CVEs as CSV"><i data-icon="export"></i>Export</button>
+      </div>
     </div>
+    <section id="hub" hidden aria-label="Intelligence workspace"></section>
     <section id="sources" hidden aria-label="Data sources"></section>
     <section id="advisories" hidden aria-label="Vendor advisories">
       <div class="tools">
@@ -63,6 +68,7 @@
         </div>
       </div>
       <div id="measures" class="panel"></div>
+      <div id="vendorProfile" hidden></div>
       <div class="analysisGrid">
         <section class="panel insight"><h2>Patch releases by year</h2><p>Select a year to filter the details.</p><div id="annual"></div></section>
         <section class="panel insight"><h2>Discovery to patch</h2><p id="delayNote"></p><div id="delays"></div></section>
@@ -77,8 +83,14 @@
     <div id="dashboard">
       <div id="watchTools" class="panel" hidden>
         <span id="watchHint"></span>
-        <button id="editWatch" class="button"><i data-icon="bookmark"></i>Edit watchlist</button>
+        <div class="refs">
+          <button class="button" id="backupWatch">Back up</button>
+          <button class="button" id="restoreWatch">Restore</button>
+          <input type="file" id="watchFile" hidden accept=".json,application/json">
+          <button id="editWatch" class="button"><i data-icon="bookmark"></i>Edit watchlist</button>
+        </div>
       </div>
+      <div id="unknownInfo" hidden></div>
       <div id="overview">
         <section class="panel activity">
           <div class="panelHeading">
@@ -108,6 +120,7 @@
               <kbd>/</kbd>
             </label>
             <button class="button" id="filters" aria-expanded="false" aria-controls="filterPanel"><i data-icon="filter"></i>Filters<span id="filterCount" class="count" hidden></span></button>
+            <button class="button" id="sortPriority" aria-pressed="false" title="Sort by remediation priority">Priority</button>
           </div>
         </div>
         <div id="filterPanel" hidden>
@@ -115,6 +128,7 @@
           <label>Review status<select id="review"></select></label>
           <label id="yearLabel"><span>Year</span><select id="year"></select></label>
           <label>Evidence<select id="evidence"></select></label>
+          <label>Priority<select id="priority"></select></label>
           <button class="textButton reset">Reset filters</button>
         </div>
         <div class="panel tablePanel">

@@ -1,0 +1,129 @@
+#shortcuts,#exportTools,.chips,.trendRange{display:flex;align-items:center;gap:8px}
+#shortcuts{padding:16px 0;border-bottom:1px solid var(--border);gap:clamp(6px,1.1vw,20px);flex-wrap:wrap}
+#shortcuts a{font-size:13px;color:var(--mid);font-weight:500;white-space:nowrap;min-height:30px;border-radius:7px;gap:7px;padding:3px 6px}
+#shortcuts a:first-child .icon,#shortcuts [aria-current],.level2,.calGrid em,.legend em{color:var(--accent)}
+#shortcuts a:nth-child(4){margin-left:auto}
+#shortcuts b,.chips span{font-size:12px;padding:3px 8px;border-radius:6px;background:var(--raised);font-variant-numeric:tabular-nums}
+#shortcuts [aria-current],.clickable [aria-pressed=true],#sortPriority[aria-pressed=true],.trendRange [aria-pressed=true],.calGrid [aria-pressed=true]{background:var(--soft);color:var(--accent)}
+.heading{flex-wrap:wrap;row-gap:12px}
+#format,.calTools select{width:auto;max-width:100%;height:40px;background:var(--card)}
+#exportTools{margin-left:auto}
+#filterPanel{flex-wrap:wrap}
+#filterPanel label{min-width:124px;flex:1 1 120px}
+#watchTools .refs{margin:0;flex-wrap:wrap}
+.prio{display:block;font-size:11px;line-height:1.25;font-weight:500;margin-top:3px}
+#rows .cve{height:22px}
+#hub .refs .primary{background:#ff793d;color:#1b110b}
+#sources>.button{margin-bottom:16px}
+.deployments{margin:15px 0;color:var(--mid);font-size:13px}
+.deployments summary{cursor:pointer}
+.deployments a{color:var(--blue);justify-content:flex-start}
+.level1{color:var(--yellow)}
+.level0{color:var(--muted)}
+.ok,.legend b,.calGrid b{color:var(--good)}
+#hub,.calLayout,#unknownInfo{display:grid;gap:18px;min-width:0}
+#hub,#unknownInfo{grid-template-columns:minmax(0,1fr)}
+#unknownInfo,#vendorProfile{margin-bottom:18px}
+.subline,.legend,.spark+.panelHeading{color:var(--muted);font-size:13px;line-height:1.6}
+.inset{padding:20px 22px}
+.inset .subline,.legend{margin:10px 0 0}
+.inset .panelHeading,.calTools,.chips{flex-wrap:wrap}
+.chips{margin-top:16px;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--border)}
+.stats>*{display:grid;justify-content:start;align-content:start;text-align:left;background:var(--card);padding:19px 21px;gap:5px;font-size:13px;color:var(--muted)}
+.stats strong{display:block;font-size:clamp(20px,2vw,28px);letter-spacing:-.9px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--text)}
+.stats small{font-size:12px}
+.clickable [aria-pressed=true]{box-shadow:inset 0 -2px 0 var(--accent);background:var(--raised)}
+.clickable [aria-pressed=true] strong{color:var(--accent)}
+.itemList h2{padding:18px 20px}
+.item{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) auto;text-align:left;gap:18px;width:100%;padding:14px 20px;border-top:1px solid var(--border);font-size:13px}
+.item:first-child{border-top:0}
+.item span{overflow-wrap:anywhere}
+.item span:nth-child(2){color:var(--mid);text-align:right}
+.item small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.item .icon{color:var(--muted);width:15px}
+.more{justify-self:center}
+#trend h3{margin:0}
+.trendRange{background:var(--bg);padding:3px;gap:2px;border-radius:7px}
+.trendRange button{border-radius:5px;font-size:12px;padding:5px 8px;color:var(--muted)}
+.spark{width:100%;margin-top:8px}
+#drawer summary{cursor:pointer;color:var(--mid);margin:10px 0 4px}
+.profiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:1px;background:var(--border)}
+.profiles button{padding:16px;background:var(--card);justify-content:space-between;text-align:left;min-width:0}
+.profiles strong{color:var(--muted);font-size:13px}
+.calTools .refs{margin:0;flex-wrap:wrap}
+.calLayout{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}
+.calLayout .itemList{max-height:482px;overflow:auto}
+.calGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.calGrid small{text-align:center;color:var(--muted);padding-bottom:6px}
+.calGrid button{display:flex;flex-direction:column;gap:6px;min-height:58px;padding:6px;background:var(--raised);border-radius:7px;font-size:13px;font-variant-numeric:tabular-nums}
+.calGrid .today{box-shadow:inset 0 0 0 1px var(--accent)}
+.calGrid button span{display:flex;gap:7px;min-height:16px;font-size:11px}
+.calGrid em,.legend em,.legend b{font-style:normal;font-weight:600}
+.runList,.reliableRows{display:flex;flex-direction:column;margin-top:16px;max-height:385px;overflow:auto;font-size:13px;color:var(--mid);font-variant-numeric:tabular-nums}
+.reliableRows{max-height:540px}
+.runList>div,.reliableRows>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:11px 6px;border-top:1px solid var(--border);gap:10px;align-items:center;overflow-wrap:anywhere}
+.reliableRows>div{grid-template-columns:minmax(0,2.2fr) repeat(4,minmax(0,1fr)) minmax(0,1.6fr);text-align:right}
+.reliableRows b{text-align:left}
+.reliableRows>div:first-child{position:sticky;top:0;background:var(--raised);color:var(--muted);font-size:12px;z-index:1}
+.reliableRows>div:first-child>*{font-weight:550}
+@media(hover:hover){
+ #shortcuts a:hover,.item:hover,.profiles button:hover,.clickable button:hover,.calGrid button:hover{background:var(--hover);color:var(--text)}
+}
+@media(max-width:1140px){
+ #records .tools{flex-wrap:wrap}
+ #records .controls{flex:auto;max-width:100%}
+ #records .search{flex:auto;width:150px}
+ .stats>*{padding:15px}
+}
+@media(max-width:930px){
+ #shortcuts{justify-content:space-between;gap:3px}
+ #shortcuts a{font-size:12px;padding:3px;gap:4px}
+ #shortcuts b{padding:2px 4px}
+ .calLayout{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:800px){
+ #shortcuts{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;padding:10px 0}
+ #shortcuts a:nth-child(4){margin:0}
+ #shortcuts a{grid-column:span 3;padding:4px 0}
+ #shortcuts a:nth-child(-n+3){grid-column:span 4}
+ .inset{padding:15px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stats>*{padding:14px}
+ .stats>*:nth-child(5){grid-column:1/-1}
+ .runList>div{grid-template-columns:1fr 1fr;gap:4px 8px}
+ .runList>div :nth-child(2n){text-align:right}
+ .runList,.reliableRows,.item{font-size:12px}
+ .reliableRows>div{grid-template-columns:repeat(4,minmax(0,1fr));font-size:11px;text-align:left;gap:6px}
+ .reliableRows>div b{grid-column:span 2;font-size:12px}
+ .reliableRows>div :last-child{grid-row:1;grid-column:3/5;text-align:right}
+ .item{gap:8px;padding:13px}
+ #hub{gap:12px}
+ .calGrid{gap:3px}
+ .calGrid button{min-height:46px;padding:3px;gap:3px}
+ .calGrid button span{font-size:10px;gap:3px}
+}
+@media(max-width:620px){
+ #shortcuts a:first-child .icon{display:none}
+ #format{padding:0 4px;height:38px;font-size:12px}
+ #exportTools{gap:5px}
+ #export{min-height:38px;padding:0 10px}
+ .heading h1{font-size:clamp(20px,5.3vw,26px);letter-spacing:-.6px}
+ #records .controls{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px}
+ #records .search{width:100%;padding:0 7px;min-width:0}
+ #records .controls .button{padding:0 8px;font-size:12px;gap:4px}
+ #records .controls .i-filter{display:none}
+}
+@media(max-width:405px){
+ #shortcuts a{font-size:11px}
+ #shortcuts a:nth-child(-n+3){flex-direction:column;gap:3px;white-space:normal;text-align:center;justify-content:space-between}
+ .stats>*{padding:11px;font-size:12px}
+ .stats small{font-size:11px}
+ #records .controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #records .search{grid-column:1/-1}
+ #records .controls .button{height:34px}
+ #filterPanel label{min-width:98px}
+ .calGrid small{font-size:10px}
+ .calGrid button span{gap:1px}
+ .calGrid button{padding:1px}
+}

@@ -78,7 +78,7 @@ jobs:
             git fetch -q --depth=1 origin zerowatch-live
             git reset --soft FETCH_HEAD
           fi
-          git add -- feeds.json status.json api/v1/cves.json rss.xml
+          git add -- feeds.json status.json api/v1/cves.json api/v1/monthly.json rss.xml
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Publish ZeroWatch backup data'
           auth=$(printf 'x-access-token:%s' "$PUBLISH_TOKEN" | base64 -w0)
           echo "::add-mask::$auth"

@@ -32,7 +32,7 @@ jobs:
           rows = notify.get_rows()
           # Use the default ZeroWatch order, newest recorded patch date first.
           key = max(sorted(rows), key=lambda k: rows[k]["patched"])
-          preview = "<b>TEST</b> · " + notify.message(key, rows[key], "new")
+          preview = notify.message(key, rows[key], "new", preview=True)
           notify.Telegram().send(preview)
           print(f"Telegram confirmed one test alert for {key}.")
           PY
