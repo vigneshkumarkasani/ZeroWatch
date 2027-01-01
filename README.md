@@ -19,7 +19,7 @@ Watchlists, alerts, review status and theme live in browser storage. GitHub Page
 1. Open **Watchlist → Edit watchlist**. Paste CVE IDs after any you want to keep. The preview shows matches, pending IDs and any removals. Save the list. Unmatched IDs are checked against later snapshots.
 2. Choose **Zero-days**, **CISA KEV** or **All CVEs**. The chart period changes only the chart. Click a vendor to filter the table. Press `/` to search. Filters include year, evidence, ransomware use and review status.
 3. Open a row to compare the sources and check the advisory, remediation guidance and dates. Your review status describes your own environment.
-4. **Export CSV** saves every matching row in sort order across all pages. An unmatched watchlist ID has no row to export.
+4. **Export** downloads a CSV with every matching row in sort order across all pages. An unmatched watchlist ID has no row to export.
 
 ## Follow products and advisories
 

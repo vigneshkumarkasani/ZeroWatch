@@ -21,6 +21,9 @@ def check(page, feeds):
     assert q('#tabs [data-tab=kev] .count').inner_text() == f"{len(kev):,}"
     assert q('#query').bounding_box()['width'] > 140
     assert q('#records .i-search').bounding_box()['width'] <= 20
+    assert q('#export').inner_text() == 'Export'
+    assert q('#export').get_attribute('aria-label') == 'Export CSV'
+    assert q('#export .i-download').is_visible()
     for width in (1440, 1280, 1141, 1024, 960, 820, 721, 720, 390, 350, 320, 288):
         page.set_viewport_size({'width': width, 'height': 900})
         page.wait_for_timeout(80)
